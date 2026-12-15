@@ -5,7 +5,7 @@ cv.style.imageRendering = 'pixelated'
 let ctx = mainCtx // current drawing target (swapped while the camera tips over)
 const bufA = document.createElement('canvas'),
   bufB = document.createElement('canvas')
-const ROWS = 420 // pixel rows on screen: raise for finer pixels, lower for chunkier
+let ROWS = 420 // pixel rows on screen: raise for finer pixels, lower for chunkier
 let W, H, PX, S
 function resize() {
   PX = Math.max(2, Math.round(innerHeight / ROWS))
@@ -1602,10 +1602,65 @@ function renderScene(t, ev) {
   if (gl > 0) glowFx(t, gl)
 }
 // Start at the shared UTC moment, then respect viewer pauses.
-const epoch = Date.now() / 1000
+let time = Date.now() / 1000
+let previous = 0
+let speed = 1
+let forced
+
+const panel = document.createElement('details')
+panel.className = 'tank-admin'
+panel.open = true
+panel.innerHTML = `
+  <summary>Admin controls</summary>
+  <div class="settings">
+    <label>Rows <input type="number" min="60" max="600" step="10" value="420"></label>
+    <label>Speed <input type="number" min="0" max="100" step="0.5" value="1"></label>
+    <span></span>
+  </div>
+  <div class="events"></div>`
+document.querySelector('main').append(panel)
+const [rows, rate] = panel.querySelectorAll('input')
+function showRows() {
+  panel.querySelector('span').textContent = `${H} rows, ${PX}px each`
+}
+showRows()
+addEventListener('resize', showRows)
+rows.oninput = () => {
+  const value = rows.valueAsNumber
+  if (value >= 60 && value <= 600) {
+    ROWS = value
+    resize()
+    showRows()
+    schedule(frame)
+  }
+}
+rate.oninput = () => {
+  const value = rate.valueAsNumber
+  if (value >= 0 && value <= 100) speed = value
+}
+const buttons = new Map()
+function selectEvent(type) {
+  forced = type ? { type, s: Math.floor(Math.random() * 1e6), start: time } : null
+  for (const [name, button] of buttons) button.setAttribute('aria-pressed', String(name === type))
+}
+for (const [type] of [[''], ...EVENTS]) {
+  const button = document.createElement('button')
+  button.textContent = type ? type[0].toUpperCase() + type.slice(1) : 'Normal'
+  button.onclick = () => {
+    selectEvent(type)
+    schedule(frame)
+  }
+  buttons.set(type, button)
+  panel.querySelector('.events').append(button)
+}
+selectEvent('')
+
 function frame(elapsed) {
-  const t = epoch + elapsed / 1000,
-    ev = currentEvent(t)
+  time += ((elapsed - previous) * speed) / 1000
+  previous = elapsed
+  const t = time
+  if (forced && t >= forced.start + DUR[forced.type]) selectEvent('')
+  const ev = forced ? { ...forced, ep: (t - forced.start) / DUR[forced.type] } : currentEvent(t)
   if (ev && ev.type === 'nessie') nessieFrame(t, ev)
   else renderScene(t, ev)
   schedule(frame)

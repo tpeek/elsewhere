@@ -127,3 +127,43 @@ a:hover {
   opacity: 0;
   pointer-events: none;
 }
+
+main:has(.tank-admin) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-bottom: 5rem;
+}
+
+.tank-admin[open] {
+  max-width: min(31rem, 90%);
+  min-height: 3rem;
+  overflow: auto;
+}
+
+.tank-admin .settings,
+.tank-admin .events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: 0.8rem;
+  font-size: 0.875rem;
+}
+
+.tank-admin input {
+  width: 4rem;
+  font: inherit;
+  padding: 0.4rem;
+  border-radius: 0.4rem;
+}
+
+.tank-admin button {
+  padding: 0.5rem 0.7rem;
+}
+
+.tank-admin [aria-pressed='true'] {
+  background: #b5edff;
+  color: #14131a;
+}

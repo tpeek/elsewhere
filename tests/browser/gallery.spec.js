@@ -54,7 +54,7 @@ test('reduced motion and manual playback in both collections', async ({ page }) 
   await page.setViewportSize({ width: 480, height: 320 })
   for (const id of ['codex-fireplace', 'antigravity-fireplace', 'jellyfish']) {
     await page.goto('/view.html?scene=' + id)
-    const button = page.getByRole('button')
+    const button = page.locator('.controls button')
     await expect(button).toHaveAccessibleName('Play')
     const canvas = page.locator('canvas')
     const changed = () =>
@@ -90,7 +90,7 @@ test('all catalog entries load and draw without script or asset errors', async (
   })
   for (const item of [...scenes, ...drafts]) {
     await page.goto('/view.html?scene=' + item.id)
-    await expect(page.getByRole('button'), item.id).toHaveAccessibleName('Play')
+    await expect(page.locator('.controls button'), item.id).toHaveAccessibleName('Play')
     await expect(page.locator('canvas')).toHaveAttribute('aria-label', item.description)
     await expect.poll(() => page.locator('canvas').evaluate((el) => el.width)).toBeGreaterThan(300)
     if (item.id === 'codex-space-station-window')
@@ -103,4 +103,21 @@ test('all catalog entries load and draw without script or asset errors', async (
     )
     expect(errors, item.id).toEqual([])
   }
+})
+
+test('local tank controls change resolution and override scheduled events', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 480 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/view.html?scene=jellyfish')
+  await page.getByLabel('Rows', { exact: true }).fill('120')
+  await expect(page.locator('canvas')).toHaveAttribute('height', '120')
+  await page.getByLabel('Speed').fill('5')
+  const whale = page.getByRole('button', { name: 'Whale' })
+  await whale.click()
+  await expect(whale).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Normal' }).click()
+  await expect(whale).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.controls button')).toHaveText('Play')
+  await page.getByText('Admin controls').click()
+  await expect(whale).toBeHidden()
 })
