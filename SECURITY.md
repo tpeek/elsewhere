@@ -1,7 +1,7 @@
 # Security
 
-Report vulnerabilities privately through the repository Security tab once private reporting is enabled.
-Until then, contact the maintainer privately. Keep sensitive evidence out of public issues.
+[Report a vulnerability privately](https://github.com/tpeek/elsewhere/security/advisories/new).
+Keep sensitive evidence out of public issues.
 
 Only publish the contents of `public/`. Keep credentials and test reports outside that directory.
 The local server is for development only.
