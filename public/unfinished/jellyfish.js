@@ -1295,61 +1295,117 @@ function sunfish(t, ev) {
   ctx.fillStyle = '#7f8c98'
   rect(x + dir * rx * 0.3, y + ry * 0.25 + pf, Math.round(3 * S), Math.round(1.4 * S)) // little pectoral fin
 }
-const hermit = (t, ev) => hermitAt(t, ev, S * 1.6)
-function hermitAt(t, ev, S) {
-  // hermit crab in a spiral shell, walking in short bursts along the sand
+// A banded whelk shell, with a rolled lip around the dark opening.
+const shell = [
+  '.......aaaaa........',
+  '....aaahwwwwaa......',
+  '.aaahwhwwbbhhhaa....',
+  'ahwhbhwhbbhhwwhha...',
+  '.abwhbhbbhhwwhhbha..',
+  '.abbbhbahhwwhhbbha..',
+  '..aabbbahwhhhbbhhaa.',
+  '...ahbaahhhhbbaawha.',
+  '...abhaahhhbbaawhdda',
+  '....abahhhbbaawhddda',
+  '....aabbhbbbaahdddda',
+  '.....abbbaaaahbdddda',
+  '......aabbaaaabdddda',
+  '........aaaaaabddda.',
+  '..........aaaaabba..',
+]
+const hermitColors = {
+  a: '#78465a',
+  b: '#b96e53',
+  h: '#edb671',
+  w: '#ffe9b6',
+  d: '#391e37',
+  r: '#c33e3f',
+  o: '#fa6642',
+  l: '#ffaf65',
+  e: '#fff3ce',
+  p: '#181930',
+}
+const hermitFace = [
+  '....lllooo..',
+  '..loooooooo',
+  '.looooooooor',
+  'ooooorrrooor',
+  'rrroooooorr',
+  '..rrrrrrrr',
+]
+const pincer = [
+  '..lllllo..',
+  '.looooooo',
+  'loooo...o',
+  'oooo......',
+  'roooooooo',
+  '.rroooor',
+  '..rrrrr',
+]
+function hermit(t, ev) {
   const dir = edir(ev),
-    u = ev.ep * 20,
-    moving = u % 1 > 0.3,
-    p = (Math.floor(u) + sm(0.3, 1, u % 1)) / 20
-  const x = sweep(dir, p, (14 * S) / W),
-    q = Math.max(1, Math.round(S / 2)),
-    gy = H - sandH(Math.round(x))
-  const rx = Math.round(6 * S),
-    ry = Math.round(5 * S),
-    sy = gy - Math.round(2.5 * S) - ry,
-    sx = x - dir * S
-  ctx.fillStyle = '#d9483b'
-  for (let k = 0; k < 4; k++) {
-    const lx = x + dir * (1 + k * 1.5) * S
-    const lift = moving && Math.sin(t * 9 + k * 2.1) > 0 ? q : 0
-    rect(lx, gy - 3 * S, q, 3 * S - lift)
-    rect(lx - (dir < 0 ? q : 0), gy - q - lift, 2 * q, q)
+    cell = Math.max(1, Math.round(S))
+  // Step in short bursts. Base the stride on distance so pauses stop the feet.
+  const beat = ev.ep * 20,
+    stride = sm(0.3, 1, beat % 1)
+  const x = Math.round(sweep(dir, (Math.floor(beat) + stride) / 20, (23 * cell) / W))
+  const floorAt = (i) => H - sandH(x + dir * i * cell)
+  const ground = Math.min(floorAt(-4), floorAt(0), floorAt(4), floorAt(8))
+  const phase = ((dir * x) / cell) * 0.85
+  const bob = Math.round(Math.abs(Math.sin(phase)) * cell * 0.65)
+  const y = ground - bob
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(dir, 1)
+  const dot = (i, j, color, w = 1, h = 1) => {
+    ctx.fillStyle = hermitColors[color]
+    rect(i * cell, j * cell, w * cell, h * cell)
   }
-  rect(x + dir * S * 2, gy - 4.5 * S, dir * 6 * S, 2.5 * S)
-  const hx = x + dir * 7 * S,
-    claw = Math.sin(t * 3) > 0.6 ? q : 0
-  rect(hx - (dir > 0 ? 0 : 3 * S), gy - Math.round(6 * S), Math.round(3 * S), Math.round(3 * S)) // head
-  ctx.fillStyle = '#f08a5d'
-  rect(
-    hx + dir * 3 * S - (dir > 0 ? 0 : 3 * S),
-    gy - Math.round(5 * S) - claw,
-    Math.round(3 * S),
-    Math.round(2 * S),
-  ) // claw
-  ctx.fillStyle = '#fff'
-  rect(hx + dir * S - (dir > 0 ? 0 : q * 2), gy - Math.round(7.5 * S), 2 * q, 2 * q)
-  ctx.fillStyle = '#16181b'
-  rect(hx + dir * S - (dir < 0 ? q : 0), gy - Math.round(7.5 * S) + q, q, q)
-  for (let dy = -ry; dy <= ry; dy++) {
-    // spiral shell
-    const hw = Math.round(rx * Math.sqrt(1 - (dy / ry) ** 2))
-    for (let dx = -hw; dx <= hw; dx++) {
-      const radius = Math.hypot(dx / rx, dy / ry)
-      const spiral = radius * 2.2 + Math.atan2(dy, dx * dir) / TAU
-      ctx.fillStyle =
-        radius > 0.91
-          ? '#a56641'
-          : Math.cos(spiral * TAU) > 0.45
-            ? '#b97d4c'
-            : dy < 0
-              ? '#f2d6a9'
-              : '#dfb680'
-      rect(sx + dx, sy + dy, 1, 1)
+  const sprite = (rows, i, j) => bitmap(rows, hermitColors, i * cell, j * cell, cell, 1)
+  sprite(shell, -6, -12)
+  // Far legs and the small feeding claw sit behind the face.
+  for (let i = 0; i < 3; i++) {
+    const foot = 2 + i * 3 + Math.round(Math.sin(phase + i * Math.PI))
+    const depth = (floorAt(foot) - y) / cell
+    dot(foot - 1, -6, 'r', 2, 4)
+    dot(foot, -3, 'r', 1, depth + 3)
+    dot(foot, depth - 1, 'o', 2)
+  }
+  const wave = Math.round(Math.sin(t * 2.4))
+  dot(10, -6, 'r', 5, 2)
+  dot(12, -9 + wave, 'r', 4, 4)
+  dot(14, -10 + wave, 'l', 2)
+  dot(15, -8 + wave, 'o', 2)
+  sprite(hermitFace, 6, -8)
+  for (const i of [5, 10]) {
+    const lift = i === 5 ? 1 : 0
+    dot(i, -13 - lift, 'o', 1, 5)
+    dot(i - 1, -15 - lift, 'r', 3, 4)
+    dot(i - 1, -15 - lift, 'e', 3, 3)
+    dot(i, -14 - lift, 'p', 2, 2)
+    dot(i, -14 - lift, 'e', 0.6, 0.6)
+  }
+  // Three jointed legs reach down to the local sand height.
+  for (let i = 0; i < 3; i++) {
+    const knee = -2 + 4 * i,
+      step = phase + i * Math.PI
+    const foot = knee - 3 + Math.round(Math.sin(step))
+    const end =
+      (floorAt(foot) - y) / cell - Math.max(0, Math.cos(step)) * Math.sin(stride * Math.PI) * 1.6
+    for (let j = 0; j <= 12; j++) {
+      const f = j / 12
+      const joint = Math.round(knee + (foot - knee) * f - 1.5 * Math.sin(f * Math.PI))
+      dot(joint, -6 + (end + 5) * f, f < 0.55 ? 'o' : 'r', 2)
     }
+    dot(knee, -7, 'o', 3, 2)
+    dot(knee, -7, 'l', 2)
+    dot(foot, end - 1, 'o', 1, 1.5)
   }
-  ctx.fillStyle = '#e7c9a1'
-  fillDisc(sx - dir * rx * 0.6, sy - ry * 0.8, Math.round(ry * 0.35))
+  const lift = Math.round(1 + Math.sin(t * 1.7))
+  dot(5, -6, 'r', 6, 2)
+  dot(7, -6 - lift, 'o', 5, 3)
+  sprite(pincer, 15, -5 - lift)
+  ctx.restore()
 }
 
 // ---------- Loch Ness: emerges from the dark, bites the camera, which tips onto its side until a diver rights it ----------
