@@ -53,10 +53,13 @@ function background(t, boost = 0) {
     ctx.fillRect(0, y, W, 1)
   }
   ctx.fillStyle = '#fff' // light rays
-  for (let i = 0; i < 5 + Math.round(4 * boost); i++) {
+  for (let i = 0; i < 9; i++) {
     const x0 = rnd(i, 1) * W + Math.sin(t / 25 + i * 2) * 10 * S,
       w = (3 + rnd(i, 2) * 5) * S
-    const strength = (0.07 + 0.035 * Math.sin(t / 9 + i)) * (1 + 2.5 * boost),
+    const strength =
+        (0.07 + 0.035 * Math.sin(t / 9 + i)) *
+        (1 + 2.5 * boost) *
+        (i < 5 ? 1 : sm(0, 1, boost * 4 - (i - 5))),
       reach = H * 0.9
     for (let y = 0; y < reach; y++) {
       // fade out smoothly with depth
@@ -123,13 +126,15 @@ function jelly(cx, cy, rx, col, t, ph, a, glow) {
     aw = Math.max(2, Math.round(S * 1.5))
   if (glow > 0) {
     // soft glow halo
-    const pad = Math.round(4 * S)
     ctx.fillStyle = col.l
-    ctx.globalAlpha = a * 0.12 * glow
-    for (let dy = -Math.round(h) - pad; dy <= Math.round(3 * S); dy++) {
-      const u = Math.max(-1, Math.min(1, dy / (h + pad)))
-      const hw = Math.round((w + 5 * S) * Math.sqrt(1 - u * u))
-      rect(cx - hw, cy + dy, hw * 2 + 1, 1)
+    for (let layer = 1; layer <= 4; layer++) {
+      const pad = layer * 1.8 * S
+      ctx.globalAlpha = a * 0.03 * glow
+      for (let dy = -Math.floor(h + pad); dy <= pad; dy++) {
+        const u = dy / (dy > 0 ? pad : h + pad)
+        const hw = Math.round((w + pad) * Math.sqrt(1 - u * u))
+        rect(cx - hw, cy + dy, hw * 2 + 1, 1)
+      }
     }
   }
   const n = 6 + Math.floor(rx / (3 * S)),
@@ -293,34 +298,47 @@ function currentEvent(t) {
 }
 const sweep = (dir, ep, m) => (dir > 0 ? -m + (1 + 2 * m) * ep : 1 + m - (1 + 2 * m) * ep) * W
 
+// Small schooling fish share a tapered silhouette and a forked, beating tail.
+function minnow(x, y, dir, size, phase, back, belly) {
+  const scale = size / 2
+  ctx.save()
+  ctx.translate(Math.round(x), Math.round(y))
+  ctx.scale(dir, 1)
+  const tail = scale * (1.55 + 0.4 * Math.sin(phase))
+  for (let i = -Math.round(3 * scale); i <= Math.round(3 * scale); i++) {
+    const u = i / (3 * scale)
+    const h = Math.max(
+      1,
+      Math.round(1.35 * scale * Math.sqrt(Math.max(0, 1 - u * u)) * (1 + u * 0.35)),
+    )
+    ctx.fillStyle = back
+    rect(i, -h, 1, h)
+    ctx.fillStyle = belly
+    rect(i, 0, 1, h)
+  }
+  ctx.fillStyle = back
+  for (let i = 0; i < tail; i++) {
+    const a = Math.round(i * 0.9)
+    const w = Math.max(1, Math.round(scale * 0.65))
+    rect(-Math.round(3 * scale) - i, -a, w, w)
+    rect(-Math.round(3 * scale) - i, a, w, w)
+  }
+  ctx.fillStyle = '#10283c'
+  rect(1.6 * scale, -scale * 0.7, Math.max(1, scale), Math.max(1, scale))
+  ctx.restore()
+}
 function fish(t, ev) {
-  // V-shaped school
-  const dir = rnd(ev.s, 73) < 0.5 ? 1 : -1,
-    y0 = H * (0.2 + 0.45 * rnd(ev.s, 74)),
-    hx = sweep(dir, ev.ep, 0.15)
-  const bw = Math.round(4 * S),
-    bh = Math.round(2 * S),
-    q = Math.max(1, Math.round(S / 2))
+  const dir = edir(ev),
+    y0 = H * (0.25 + 0.4 * rnd(ev.s, 74))
+  const center = sweep(dir, ev.ep, (32 * S) / W)
   for (let i = 0; i < 15; i++) {
     const rank = Math.ceil(i / 2),
       side = i % 2 ? 1 : -1
-    const x = hx - dir * rank * 5 * S,
-      y = y0 + side * rank * 3 * S + Math.sin(t * 3 + i) * S
-    ctx.fillStyle = '#d4ecff'
-    for (let r = 0; r < bh; r++) {
-      // rounded body
-      const u = ((r + 0.5) / bh) * 2 - 1,
-        ww = Math.max(2, Math.round(bw * Math.sqrt(1 - u * u * 0.5)))
-      rect(x + (bw - ww) / 2, y + r, ww, 1)
-    }
-    rect(
-      dir > 0 ? x - S : x + bw,
-      y - q + (Math.sin(t * 12 + i) > 0 ? 0 : q),
-      Math.round(S),
-      bh + 2 * q,
-    )
-    ctx.fillStyle = '#1a2b44'
-    rect(dir > 0 ? x + bw - 2 * q : x + q, y + bh * 0.3, q, q)
+    const x = center + dir * (21 - rank * 6 + 2 * Math.sin(t * 0.65 + i)) * S
+    const y =
+      y0 +
+      (side * rank * 2.7 + Math.sin(t * 1.6 + i) * 1.6 + 3 * Math.sin(t * 0.6 - rank * 0.4)) * S
+    minnow(x, y, dir, S * (1.65 + 0.45 * rnd(ev.s, i)), t * 10 + i, '#75b8d3', '#d4ecff')
   }
 }
 function whale(t, ev) {
@@ -340,7 +358,7 @@ function whale(t, ev) {
         : Hm * Math.pow(1 - (s - 0.3) / 0.7, 1.1),
     )
   const off = (s) => Math.sin(t * 1.1 - s * 3.5) * 4 * S * Math.pow(s, 1.4)
-  ctx.globalAlpha = 0.28
+  ctx.globalAlpha = 0.42
   for (let i = 0; i <= L; i++) {
     const s = i / L,
       T = thick(s),
@@ -359,16 +377,16 @@ function whale(t, ev) {
       rect(px, c + T * 0.3, 1, 1)
     } // mouth line
   }
-  const s0 = 0.34,
-    fx0 = x + dir * (L / 2 - s0 * L),
-    fy0 = y0 + off(s0) + thick(s0) * 1.1 - 2 * S,
-    Fl = Math.round(17 * S)
+  // Avoid repeatedly compositing translucent pixels along the flipper.
   ctx.fillStyle = '#04101e'
-  for (let k = 0; k < Fl; k++) {
-    // long pectoral flipper
-    const f = k / Fl,
-      th = Math.max(1, Math.round((1 - f * 0.75) * 3 * S))
-    rect(fx0 - dir * k * 0.7, fy0 + k * 0.4 + Math.sin(t * 1.1 + 1) * k * 0.1, th, th)
+  for (let i = 0; i < 19 * S; i++) {
+    const f = i / (19 * S)
+    const s = 0.29 + i / L
+    const base = y0 + off(s) + thick(s) * 1.1
+    const edge = base + S * (7 + 2 * Math.sin(t * 1.1)) * f
+    const width = S * 5 * Math.sqrt(1 - f)
+    const top = Math.max(base, edge - width)
+    rect(x + dir * (L / 2 - s * L), top, 1, edge - top)
   }
   const tx = x - dir * (L / 2),
     ty = y0 + off(1),
@@ -387,20 +405,28 @@ function whale(t, ev) {
 function bubbles(t, ev) {
   const bx = W * (0.15 + 0.7 * rnd(ev.s, 74)),
     el = t - ev.start,
-    b = Math.max(1, Math.round(S * 0.75))
-  ctx.fillStyle = '#d8f4ff'
-  ctx.globalAlpha = 0.7
+    tint = '#a2e7fa'
   for (let j = 0; j < 22; j++) {
     const age = el - j * 0.9,
       y = H - 4 * S - age * 6 * S
-    if (age < 0 || y < -2 * S) continue
-    const sz = (j % 3 === 0 ? 2 : 1) * b
-    rect(
-      bx + Math.sin(age * 1.7 + j) * 3 * S + (rnd(ev.s, 80 + j) - 0.5) * age * 0.6 * S,
-      y,
-      sz,
-      sz,
-    )
+    if (age < 0 || y < -3 * S) continue
+    const x = bx + Math.sin(age * 1.7 + j) * 3 * S + (rnd(ev.s, 80 + j) - 0.5) * age * 0.6 * S
+    const fade = sm(0, 0.6, age)
+    const r = Math.max(1, Math.round((0.6 + rnd(ev.s, j) * 1.25) * S))
+    ctx.fillStyle = tint
+    ctx.globalAlpha = fade * 0.12
+    fillDisc(x, y, r)
+    ctx.globalAlpha = fade * 0.55
+    for (let i = -r; i <= r; i++) {
+      const h = Math.round(Math.sqrt(r * r - i * i))
+      for (const sign of [-1, 1]) {
+        rect(x + i, y + sign * h, 1, 1)
+        rect(x + sign * h, y + i, 1, 1)
+      }
+    }
+    ctx.globalAlpha = fade * 0.95
+    ctx.fillStyle = '#e6ffff'
+    rect(x - r * 0.5, y - r * 0.65, Math.max(1, r * 0.8), 1)
   }
   ctx.globalAlpha = 1
 }
@@ -412,7 +438,7 @@ function swarm(t, ev, glow) {
     const x = W * (0.1 + 0.8 * rnd(ev.s, 100 + i)) + Math.sin(t / 3 + i) * 6 * S
     jelly(
       x,
-      H + 8 * S - p * (H + 30 * S),
+      H + 14 * S - p * (H + 36 * S),
       Math.round((3 + Math.floor(rnd(ev.s, 120 + i) * 3)) * S),
       COLS[i % COLS.length],
       t,
@@ -425,7 +451,7 @@ function swarm(t, ev, glow) {
 function turtle(t, ev) {
   // sea turtle paddling across
   const dir = rnd(ev.s, 73) < 0.5 ? 1 : -1,
-    x = sweep(dir, ev.ep, 0.12)
+    x = sweep(dir, ev.ep, (13 * S) / W)
   const y = H * (0.22 + 0.4 * rnd(ev.s, 74)) + Math.sin(t * 0.7) * 3 * S
   const rx = Math.round(8 * S),
     ry = Math.round(4.5 * S),
@@ -467,7 +493,7 @@ function manta(t, ev) {
     half = span / 2,
     q = Math.max(1, Math.round(S / 2))
   const x = sweep(dir, ev.ep, (Lb / 2 + 30 * S) / W),
-    y = H * (0.18 + 0.28 * rnd(ev.s, 74)) + Math.sin(t * 0.5) * 3 * S,
+    y = H * (0.31 + 0.2 * rnd(ev.s, 74)) + Math.sin(t * 0.5) * 3 * S,
     ph = t * 1.3
   const px = (u, shift = 0) => x + dir * (Lb / 2 - u * Lb) - dir * shift // u: 0 = nose, 1 = tail base; shift pushes backward
   const shiftAt = (a) => Math.sin(ph - a * 2.2) * 7 * S * Math.pow(a, 1.5) + a * 6 * S // wing tips lag behind as the wings beat
@@ -475,14 +501,14 @@ function manta(t, ev) {
     // one scanline per row across the wingspan
     const a = Math.abs(j) / half,
       sh = shiftAt(a)
-    const x1 = px(0.42 * Math.pow(a, 1.1), sh),
-      x2 = px(1 - 0.28 * a - 0.02 - 0.1 * Math.sin(a * Math.PI), sh),
+    const x1 = px(0.58 * Math.pow(a, 1.1), sh),
+      x2 = px(1 - 0.42 * a - 0.1 * Math.sin(a * Math.PI), sh),
       left = Math.min(x1, x2),
       w = Math.abs(x2 - x1)
     ctx.fillStyle = a > 0.78 ? '#3f5a72' : a < 0.3 ? '#8fadc2' : '#7a98b0'
     rect(left, y + j, w + 1, 1)
     ctx.fillStyle = '#16293f'
-    rect(x1 - (dir > 0 ? 0 : q * 2 - 1), y + j, q * 2, 1)
+    rect(x1 - (dir > 0 ? q * 2 - 1 : 0), y + j, q * 2, 1)
     rect(x2, y + j, q, 1) // dark leading and trailing edges
   }
   const nose = px(0)
@@ -524,8 +550,8 @@ function manta(t, ev) {
 function giant(t, ev, glow) {
   // rare: an enormous pale jelly drifts through the background
   const dir = rnd(ev.s, 73) < 0.5 ? 1 : -1,
-    x = sweep(dir, ev.ep, 0.35),
-    y = H * (0.2 + 0.15 * rnd(ev.s, 74)) + Math.sin(t * 0.3) * 4 * S
+    x = sweep(dir, ev.ep, (40 * S) / W),
+    y = H * (0.33 + 0.09 * rnd(ev.s, 74)) + Math.sin(t * 0.3) * 4 * S
   jelly(
     x,
     y,
@@ -539,8 +565,8 @@ function giant(t, ev, glow) {
 }
 function crab(t, ev) {
   // scuttles sideways along the sand
-  const dir = rnd(ev.s, 73) < 0.5 ? 1 : -1,
-    x = sweep(dir, Math.min(1, Math.max(0, ev.ep + Math.sin(ev.ep * 60) * 0.003)), 0.08)
+  const dir = edir(ev),
+    x = sweep(dir, ev.ep + Math.sin(ev.ep * TAU * 10) * 0.003, (10 * S) / W)
   const rx = Math.round(4.5 * S),
     ry = Math.round(2.5 * S),
     q = Math.max(1, Math.round(S / 2)),
@@ -567,15 +593,18 @@ function crab(t, ev) {
       snap = Math.sin(t * 4 + side) > 0.5 ? q : 0,
       ax = x + side * rx,
       ay = cy - ry * 0.6
+    ctx.fillStyle = '#e2552b'
+    rect(ex, cy - ry - S, q, 2 * S)
     ctx.fillStyle = '#fff'
     rect(ex, cy - ry - S - q, 2 * q, 2 * q) // eye stalk + eye
     ctx.fillStyle = '#16181b'
     rect(ex, cy - ry - S, q, q)
     ctx.fillStyle = '#e2552b'
-    rect(ex, cy - ry - S, q, S)
+    rect(ax - side * S, ay, 2 * S, 2 * q)
     for (let i = 0; i < 2 * S; i++) rect(ax + side * i * 0.5, ay - i * 0.8, 2 * q, 2 * q) // arm
     const px = ax + side * S,
       py = ay - 2 * S - S // pincer
+    rect(Math.min(px, px + side * 3 * q), py + S, 5 * q, S)
     rect(px, py, 2 * q, Math.round(2 * S))
     rect(px + side * 3 * q, py + snap, 2 * q, Math.round(2 * S) - snap)
   }
@@ -586,7 +615,7 @@ function squid(t, ev) {
     q = Math.max(1, Math.round(S / 2)),
     bl = Math.round(21 * S),
     pulse = (Math.sin(t * 2.2) + 1) / 2
-  const x = sweep(dir, ev.ep, (bl / 2 + 8 * S) / W) + dir * Math.sin(t * 2.2) * 2.5 * S,
+  const x = sweep(dir, ev.ep, (bl / 2 + 14 * S) / W) + dir * Math.sin(t * 2.2) * 2.5 * S,
     y = H * (0.2 + 0.4 * rnd(ev.s, 74)) + Math.sin(t * 1.1) * 2 * S
   const Th = 4 * S * (1 - 0.15 * pulse)
   for (let i = 0; i <= bl; i++) {
@@ -615,7 +644,7 @@ function squid(t, ev) {
       rect(
         x + dir * (bl / 2 + i),
         y +
-          (a - 2) * S * 0.6 * (1 - (i / (10 * S)) * 0.7) +
+          (a - 2) * S * 0.6 * (1 + i / (10 * S)) +
           Math.sin(t * 5 - (i * 0.4) / S + a) * S * 0.5 * (i / (10 * S)),
         q,
         q,
@@ -650,9 +679,10 @@ function angler(t, ev) {
   ctx.globalAlpha = 1
   const sx0 = x + dir * rx * 0.3,
     sy0 = y - ry
-  ctx.fillStyle = '#4a3a6b'
-  for (let i = 0; i <= 8 * S; i++) {
-    const p = i / (8 * S)
+  ctx.fillStyle = '#967db1'
+  const steps = Math.ceil(20 * S)
+  for (let i = 0; i <= steps; i++) {
+    const p = i / steps
     rect(sx0 + (lx - sx0) * p, sy0 + (ly - sy0) * p - Math.sin(p * Math.PI) * 3 * S, q, q)
   }
   ctx.fillStyle = '#fffbc4'
@@ -707,7 +737,7 @@ function eel(t, ev) {
 function puffer(t, ev) {
   // swims along, puffing up now and then
   const dir = rnd(ev.s, 73) < 0.5 ? 1 : -1,
-    x = sweep(dir, ev.ep, 0.12),
+    x = sweep(dir, ev.ep, (13 * S) / W),
     y = H * (0.25 + 0.4 * rnd(ev.s, 74)) + Math.sin(t * 0.9) * 2 * S
   const inf = Math.pow(Math.max(0, Math.sin(t * 0.9 + ev.s)), 3),
     r = (4 + 3.2 * inf) * S,
@@ -730,8 +760,11 @@ function puffer(t, ev) {
       const an = (a / 18) * TAU,
         c = Math.cos(an),
         sn = Math.sin(an)
-      rect(x + c * r * 1.1, y + sn * r, q, q)
-      rect(x + c * (r * 1.1 + S), y + sn * (r + S), q, q)
+      const length = Math.ceil(1.8 * S * inf)
+      for (let i = -1; i <= length; i++) {
+        const w = Math.max(1, Math.round(S * (1 - i / length)))
+        rect(x + c * (r * 1.1 + i) - w / 2, y + sn * (r + i) - w / 2, w, w)
+      }
     }
   }
   ctx.fillStyle = '#fff'
@@ -741,37 +774,55 @@ function puffer(t, ev) {
   ctx.fillStyle = '#c98f2c'
   rect(x - dir * r * 0.1, y + r * 0.1 + Math.sin(t * 10) * q, Math.round(2 * S), Math.round(S)) // flapping fin
 }
-const BOTTLE = ['..kk..', '..gg..', '..gg..', '.gwwg.', 'gwppwg', 'gwppwg', 'gwppwg', '.gggg.'],
+const BOTTLE = [
+    '...kkk...',
+    '...ggg...',
+    '...gwg...',
+    '...gwg...',
+    '..ggwgg..',
+    '.gwwwgwg.',
+    '.gwpppwg.',
+    '.gwpppwg.',
+    '.gwpppwg.',
+    '.gwpppwg.',
+    '.gwpppwg.',
+    '.gwwwwwg.',
+    '..ggggg..',
+  ],
   BPAL = { k: '#8b5a2b', g: '#7fd8c4', w: '#cffff2', p: '#f4e6b8' }
 function bottle(t, ev) {
   // message in a bottle: tumbles down, settles on the sand, fades
   const x0 = W * (0.2 + 0.6 * rnd(ev.s, 74)),
     p = Math.min(1, ev.ep / 0.8),
-    fade = ev.ep > 0.85 ? 1 - (ev.ep - 0.85) / 0.15 : 1
+    fade = 1 - sm(0.85, 1, ev.ep)
   const x = x0 + Math.sin(t * 0.5 + ev.s) * 8 * S * (1 - p * p),
     gy = H - sandH(Math.round(x)) - 4 * S,
     y = -8 * S + (gy + 8 * S) * p
   const ang = Math.sin(t * 0.8) * 0.7 * (1 - p ** 4) + 1.45 * p ** 4,
     cs = Math.cos(ang),
     sn = Math.sin(ang),
-    c = Math.ceil(S * 1.3)
+    cell = 1.2 * S
   ctx.globalAlpha = 0.9 * fade
-  BOTTLE.forEach((row, j) =>
-    [...row].forEach((ch, i) => {
-      if (ch === '.') return
-      const lx = (i - 2.5) * S * 1.2,
-        ly = (j - 4) * S * 1.2
-      ctx.fillStyle = BPAL[ch]
-      rect(x + lx * cs - ly * sn, y + lx * sn + ly * cs, c, c)
-    }),
-  )
+  // Inverse-map the rotated sprite to keep the glass continuous as it tumbles.
+  const extent = Math.ceil(cell * 8)
+  for (let j = -extent; j <= extent; j++) {
+    for (let i = -extent; i <= extent; i++) {
+      const col = Math.round((i * cs + j * sn) / cell) + 4
+      const row = Math.round((j * cs - i * sn) / cell) + 6
+      const color = BPAL[BOTTLE[row]?.[col]]
+      if (color) {
+        ctx.fillStyle = color
+        rect(x + i, y + j, 1, 1)
+      }
+    }
+  }
   ctx.globalAlpha = 1
 }
 function glowFx(t, gl) {
   // darker water + plankton sparkle
   const z = Math.max(1, Math.round(S * 0.75))
   ctx.fillStyle = '#001028'
-  ctx.globalAlpha = 0.25 * gl
+  ctx.globalAlpha = 0.14 * gl
   ctx.fillRect(0, 0, W, H)
   ctx.fillStyle = '#9fffe8'
   for (let i = 0; i < 70; i++) {
@@ -826,34 +877,36 @@ function body(x, y, L, Hm, dir, t, o) {
 }
 
 const SEAHORSE = [
-  '...OO.....',
-  '..OooO....',
-  '..ooooOO..',
-  '..oEooooO.',
-  '...oooo...',
-  '...ooo....',
-  '..oowo....',
-  '..owwo....',
-  '..owwo....',
-  '..oowo....',
-  '...oow....',
-  '...oo.....',
-  '...oo.....',
-  '..oo......',
-  '.oo.......',
-  '.oOOo.....',
+  '...OO......',
+  '..OooOO....',
+  '.OoooooO...',
+  '..oooEoo...',
+  '.OoooooooOO',
+  '..Oooo.....',
+  '..Ooo......',
+  '..Oooo.....',
+  '..oooww....',
+  '..ooowww...',
+  '..ooowww...',
+  '...ooow....',
+  '....oo.....',
+  '....oo.....',
+  '..Ooo......',
+  '.Oo...oo...',
+  '.oo..o.o...',
+  '..ooooo....',
 ]
 function seahorse(t, ev) {
   // bobs upright as it drifts, back fin fluttering
   const dir = edir(ev),
     cell = Math.max(2, Math.round(S * 1.6)),
-    x = sweep(dir, ev.ep, 0.1),
+    x = sweep(dir, ev.ep, (6 * cell) / W),
     y = H * (0.25 + 0.35 * rnd(ev.s, 74)) + Math.sin(t * 0.9) * 6 * S
   bitmap(SEAHORSE, { O: '#c8641a', o: '#f0a030', E: '#16181b', w: '#ffd98a' }, x, y, cell, dir)
   ctx.fillStyle = '#ffd0a0'
   for (let j = 6; j < 11; j++)
     if (Math.sin(t * 14 - j * 0.9) > 0)
-      rect(x + (dir > 0 ? 1 - 5 : 5 - 1 - 1) * cell, y + (j - 8) * cell, cell, cell)
+      rect(x + (dir > 0 ? -4.5 : 3.5) * cell, y + (j - 9) * cell, cell, cell)
 }
 function octopus(t, ev) {
   // pulses along, eight arms trailing, skin color drifting
@@ -861,7 +914,7 @@ function octopus(t, ev) {
     q = Math.max(1, Math.round(S / 2)),
     r = Math.round(7 * S),
     pulse = (Math.sin(t * 1.4) + 1) / 2
-  const x = sweep(dir, ev.ep, 0.15),
+  const x = sweep(dir, ev.ep, (23 * S) / W),
     y = H * (0.25 + 0.35 * rnd(ev.s, 74)) + Math.sin(t * 1.4) * 4 * S - pulse * 2 * S
   const hue = 12 + 28 * Math.sin(t * 0.35 + ev.s),
     col = `hsl(${hue},62%,46%)`,
@@ -936,21 +989,19 @@ function sharkAt(x, y, L, dir, t, hammer) {
   const d = at(0.42),
     fw = Math.round(8 * S * sc) // dorsal fin
   for (let k = 0; k < fw; k++) {
-    const h = 9 * S * sc * Math.sqrt(1 - k / fw)
-    rect(d.x - dir * k, d.c - d.T * 0.9 - h, 1, h + 1)
+    const h = 9 * S * sc * Math.pow(k / fw, 0.8)
+    const root = at(0.42 + k / L)
+    rect(d.x - dir * k, root.c - root.T * 0.9 - h, 1, h + 2)
   }
   const d2 = at(0.74),
     f2 = Math.round(3 * S * sc)
   for (let k = 0; k < f2; k++) rect(d2.x - dir * k, d2.c - d2.T * 0.9 - (f2 - k), 1, f2 - k + 1) // second dorsal
   const p = at(0.3),
-    pl = Math.round(9 * S * sc)
-  for (let k = 0; k < pl; k++)
-    rect(
-      p.x - dir * k * 0.9,
-      p.c + p.T * 0.8 + k * 0.4,
-      Math.max(2, Math.round(2.2 * S * sc * (1 - k / pl))),
-      2,
-    ) // pectoral
+    pl = Math.round(10 * S * sc)
+  for (let i = 0; i < pl; i++) {
+    const f = i / pl
+    rect(p.x - dir * i, p.c + p.T * 0.2 + i * 0.8, 1, 1 + S * sc * 4 * (1 - f))
+  }
   const tl = at(1),
     up = Math.round(11 * S * sc),
     dn = Math.round(6 * S * sc)
@@ -970,13 +1021,21 @@ function sharkAt(x, y, L, dir, t, hammer) {
   if (hammer) {
     // the "hammer": a wide flat head, eye at each tip
     const h0 = at(0.04),
-      hh = Math.round(h0.T * 1.5),
-      bw = Math.round(3 * S * sc)
-    ctx.fillStyle = '#4f6275'
-    rect(h0.x - (dir > 0 ? bw - 1 : 0), h0.c - hh, bw, hh * 2)
-    ctx.fillStyle = '#101820'
-    rect(h0.x - (dir > 0 ? 2 * q : 0), h0.c - hh, 2 * q, 2 * q)
-    rect(h0.x - (dir > 0 ? 2 * q : 0), h0.c + hh - 2 * q, 2 * q, 2 * q)
+      hh = Math.round(9 * S * sc)
+    for (let j = -hh; j <= hh; j++) {
+      const f = Math.abs(j) / hh
+      const front = h0.x + dir * (3 - f * f) * S * sc
+      const width = (3.8 + 1.5 * f ** 5) * S * sc
+      ctx.fillStyle = j > hh * 0.65 ? '#adbfcf' : '#536b81'
+      rect(Math.min(front, front - dir * width), h0.c + j, width, 1)
+    }
+    for (const side of [-1, 1]) {
+      const eye = h0.c + side * (hh - q)
+      ctx.fillStyle = '#b7cbd7'
+      fillDisc(h0.x, eye, 2 * q)
+      ctx.fillStyle = '#101820'
+      fillDisc(h0.x, eye, q)
+    }
   } else {
     const e = at(0.09)
     ctx.fillStyle = '#101820'
@@ -1000,9 +1059,9 @@ function hammerhead(t, ev) {
   const dir = edir(ev),
     L = Math.round(60 * S),
     y0 = H * (0.25 + 0.3 * rnd(ev.s, 74))
-  sharkAt(sweep(dir, ev.ep, (L / 2 + 40 * S) / W), y0, L, dir, t, true)
+  sharkAt(sweep(dir, ev.ep, (L / 2 + 47 * S) / W), y0, L, dir, t, true)
   sharkAt(
-    sweep(dir, ev.ep, (L / 2 + 40 * S) / W) - dir * 40 * S,
+    sweep(dir, ev.ep, (L / 2 + 47 * S) / W) - dir * 40 * S,
     y0 + 14 * S + Math.sin(t * 0.6) * 3 * S,
     Math.round(L * 0.85),
     dir,
@@ -1027,8 +1086,9 @@ function dolphin(x, y, L, dir, t, sc) {
   const d = at(0.45),
     fw = Math.round(5 * S * sc)
   for (let k = 0; k < fw; k++) {
-    const h = 5 * S * sc * (1 - k / fw)
-    rect(d.x - dir * k, d.c - d.T * 0.9 - h, 1, h + 1)
+    const h = (5 * S * sc * k) / fw
+    const root = at(0.45 + k / L)
+    rect(d.x - dir * k, root.c - root.T * 0.9 - h, 1, h + 2)
   } // curved dorsal fin
   const p = at(0.3)
   for (let k = 0; k < 5 * S * sc; k++)
@@ -1049,12 +1109,12 @@ function dolphin(x, y, L, dir, t, sc) {
 function dolphins(t, ev) {
   // a pod of three, porpoising up and down
   const dir = edir(ev),
-    x = sweep(dir, ev.ep, (30 * S) / W),
+    x = sweep(dir, ev.ep, (45 * S) / W),
     y0 = H * (0.3 + 0.25 * rnd(ev.s, 74))
   for (let i = 0; i < 3; i++)
     dolphin(
-      x - dir * i * 18 * S,
-      y0 + (i % 2 ? 6 : -6) * S * (i ? 1 : 0) + Math.sin(t * 1.3 + i * 1.1) * 7 * S,
+      x + dir * (1 - i) * 23 * S,
+      y0 + [0, 12, -10][i] * S + Math.sin(t * 1.3 + i * 0.55) * 5 * S,
       Math.round((i === 2 ? 22 : 32) * S),
       dir,
       t + i * 1.7,
@@ -1082,7 +1142,7 @@ function clownfish(x, y, dir, t, S) {
   ctx.fillStyle = '#f26a1b'
   for (let k = 0; k < 3 * S; k++)
     rect(x - dir * (rx + k), y - k * 0.6 + Math.sin(t * 9) * k * 0.15, 1, k * 1.2 + 1) // tail
-  rect(x - dir * 2 * S, y - ry - S, Math.round(3 * S), Math.round(S)) // dorsal fin
+  rect(x - (dir > 0 ? 2 : 1) * S, y - ry - S, Math.round(3 * S), Math.round(2.5 * S)) // dorsal fin
   ctx.fillStyle = '#16181b'
   rect(x + dir * rx * 0.72, y - ry * 0.3, q, q)
 }
@@ -1120,7 +1180,7 @@ function clownsAt(t, ev, S) {
     const a = t * 0.8 + f * 3.1
     clownfish(
       ax + Math.cos(a) * 13 * S,
-      gy - 10 * S + Math.sin(a * 2) * 4 * S,
+      gy - 10 * S + Math.sin(a * 2) * 3 * S - f * 5 * S,
       Math.sin(a) > 0 ? -1 : 1,
       t + f,
       S,
@@ -1131,7 +1191,7 @@ function clownsAt(t, ev, S) {
 function lanterns(t, ev) {
   // a swirling cloud of deep-sea fish with blinking lights
   const dir = edir(ev),
-    cx = sweep(dir, ev.ep, 0.25),
+    cx = sweep(dir, ev.ep, (38 * S) / W),
     cy = H * (0.5 + 0.2 * rnd(ev.s, 74)),
     q = Math.max(1, Math.round(S / 2))
   for (let i = 0; i < 36; i++) {
@@ -1142,11 +1202,7 @@ function lanterns(t, ev) {
       fy = cy + Math.sin(a * 1.3) * (7 + 10 * rr) * S,
       fd = -Math.sign(Math.sin(a)) || 1
     const z = 1.8
-    ctx.fillStyle = '#4a76a3'
-    rect(fx - 1.5 * S * z, fy - 0.6 * S * z, 3 * S * z, 1.2 * S * z)
-    rect(fx - fd * 2.4 * S * z, fy - 0.5 * S * z, S * z, S * z)
-    ctx.fillStyle = '#8fbce8'
-    rect(fx + fd * S * z - q, fy - 0.5 * S * z, q * 2, q * 2)
+    minnow(fx, fy, fd, z * S, t * 8 + ph, '#426390', '#6793b0')
     ctx.fillStyle = '#7fffe0'
     for (let k = 0; k < 3; k++) {
       ctx.globalAlpha = 0.3 + 0.7 * Math.max(0, Math.sin(t * 2.5 + ph + k))
@@ -1175,8 +1231,8 @@ function barracuda(t, ev) {
   for (const f of list) {
     const sc = 0.8 + 0.3 * f.z,
       dir = f.z > 0 ? -1 : 1,
-      len = Math.round(10 * S * sc),
-      hh = 1.7 * S * sc
+      len = Math.round(11 * S * sc * (0.35 + 0.65 * Math.abs(f.z))),
+      hh = 1.25 * S * sc
     ctx.globalAlpha = fade * (0.55 + 0.45 * (f.z * 0.5 + 0.5))
     for (let k = 0; k < len; k++) {
       const s = k / len,
@@ -1208,13 +1264,12 @@ function sunfish(t, ev) {
   const x = sweep(dir, ev.ep, (rx + 14 * S) / W),
     y = H * (0.3 + 0.3 * rnd(ev.s, 74)) + Math.sin(t * 0.4) * 3 * S
   for (const sd of [-1, 1])
-    for (let k = 0; k < 9 * S; k++) {
-      // dorsal (top) and anal (bottom) fins
-      const f = k / (9 * S),
-        h = 14 * S * (1 - f),
-        px = x - dir * (rx * 0.25 + k) + Math.sin(t * 1.2 - (k * 0.08) / S) * 2 * S * (1 - f)
-      ctx.fillStyle = '#7f8c98'
-      rect(px, sd < 0 ? y - ry * 0.7 - h : y + ry * 0.7, 1, h + 1)
+    for (let j = 0; j < 14 * S; j++) {
+      const f = j / (14 * S)
+      const center = x - dir * rx * (0.4 + 0.25 * f) + Math.sin(t * 1.2 - f) * 2 * S * f
+      const half = (4.2 - 3.7 * f) * S
+      ctx.fillStyle = f > 0.85 ? '#647887' : '#7f8c98'
+      rect(center - half, y + sd * (ry * 0.7 + j), 2 * half + 1, 1)
     }
   for (let dy = -ry; dy <= ry; dy++) {
     const hw = Math.round(rx * Math.sqrt(1 - (dy / ry) ** 2)),
@@ -1247,7 +1302,7 @@ function hermitAt(t, ev, S) {
     u = ev.ep * 20,
     moving = u % 1 > 0.3,
     p = (Math.floor(u) + sm(0.3, 1, u % 1)) / 20
-  const x = sweep(dir, p, 0.08),
+  const x = sweep(dir, p, (14 * S) / W),
     q = Math.max(1, Math.round(S / 2)),
     gy = H - sandH(Math.round(x))
   const rx = Math.round(6 * S),
@@ -1255,19 +1310,13 @@ function hermitAt(t, ev, S) {
     sy = gy - Math.round(2.5 * S) - ry,
     sx = x - dir * S
   ctx.fillStyle = '#d9483b'
-  for (let side = -1; side <= 1; side += 2)
-    for (let k = 0; k < 3; k++) {
-      // legs
-      const lx = x + dir * (S * 2 + k * S * 1.4) + side * 0,
-        lift = moving && Math.sin(t * 9 + k * 2.1) > 0 ? q : 0
-      if (side > 0) rect(lx, gy - Math.round(2.5 * S), q, Math.round(2.5 * S) - lift)
-    }
-  rect(
-    x + dir * S * 2,
-    gy - Math.round(4.5 * S),
-    Math.round(6 * S) * dir > 0 ? Math.round(6 * S) : 1,
-    Math.round(2.5 * S),
-  ) // body peeking out
+  for (let k = 0; k < 4; k++) {
+    const lx = x + dir * (1 + k * 1.5) * S
+    const lift = moving && Math.sin(t * 9 + k * 2.1) > 0 ? q : 0
+    rect(lx, gy - 3 * S, q, 3 * S - lift)
+    rect(lx - (dir < 0 ? q : 0), gy - q - lift, 2 * q, q)
+  }
+  rect(x + dir * S * 2, gy - 4.5 * S, dir * 6 * S, 2.5 * S)
   const hx = x + dir * 7 * S,
     claw = Math.sin(t * 3) > 0.6 ? q : 0
   rect(hx - (dir > 0 ? 0 : 3 * S), gy - Math.round(6 * S), Math.round(3 * S), Math.round(3 * S)) // head
@@ -1281,13 +1330,21 @@ function hermitAt(t, ev, S) {
   ctx.fillStyle = '#fff'
   rect(hx + dir * S - (dir > 0 ? 0 : q * 2), gy - Math.round(7.5 * S), 2 * q, 2 * q)
   ctx.fillStyle = '#16181b'
-  rect(hx + dir * S, gy - Math.round(7.5 * S) + q, q, q)
+  rect(hx + dir * S - (dir < 0 ? q : 0), gy - Math.round(7.5 * S) + q, q, q)
   for (let dy = -ry; dy <= ry; dy++) {
     // spiral shell
     const hw = Math.round(rx * Math.sqrt(1 - (dy / ry) ** 2))
     for (let dx = -hw; dx <= hw; dx++) {
-      const ring = Math.floor(((dx / rx) ** 2 + (dy / ry) ** 2) * 4)
-      ctx.fillStyle = ring % 2 ? '#c79a66' : '#e7c9a1'
+      const radius = Math.hypot(dx / rx, dy / ry)
+      const spiral = radius * 2.2 + Math.atan2(dy, dx * dir) / TAU
+      ctx.fillStyle =
+        radius > 0.91
+          ? '#a56641'
+          : Math.cos(spiral * TAU) > 0.45
+            ? '#b97d4c'
+            : dy < 0
+              ? '#f2d6a9'
+              : '#dfb680'
       rect(sx + dx, sy + dy, 1, 1)
     }
   }
@@ -1366,9 +1423,10 @@ function nessieHead(cx, cy, u, a, mouth, t) {
       ey = cy - hh * 0.3,
       er = Math.max(1, Math.round(hw * 0.13))
     ctx.fillStyle = '#ffd84a'
-    ctx.globalAlpha = 0.25
+    const eyeGlow = sm(0, 0.06, a)
+    ctx.globalAlpha = 0.25 * eyeGlow
     fillDisc(ex, ey, er * 2)
-    ctx.globalAlpha = Math.max(a, 0.6)
+    ctx.globalAlpha = Math.max(a, 0.6 * eyeGlow)
     fillDisc(ex, ey, er)
     ctx.fillStyle = '#16181b'
     rect(ex - q / 2, ey - er, q, er * 2)
@@ -1383,7 +1441,7 @@ function fillDisc2(cx, cy, rx, ry) {
 }
 function diver(cx, cy, u, dir, t, thumbs) {
   // scuba diver, side view; (x forward, y down) in units of U
-  const U = S * u,
+  const U = Math.min(S, W / 90) * u,
     B = (x, y, w, h, c) => {
       ctx.fillStyle = c
       const X = cx + dir * x * U,
@@ -1393,8 +1451,8 @@ function diver(cx, cy, u, dir, t, thumbs) {
   const kick = Math.sin(t * 4),
     suit = '#2a3340'
   for (let l = 0; l < 2; l++) {
-    const ky = 0.4 + l * 0.9 + kick * (l ? 1 : -1) * 1.2
-    B(-9, ky, 5.2, 1.1, suit)
+    const ky = -0.6 + l * 0.9 + kick * (l ? 1 : -1) * 1.2
+    for (let j = 0; j < 6; j++) B(-9 + j, ky * (1 - j / 6), 1.2, 1.1, suit)
     B(-13, ky - 0.5 + kick * (l ? 0.6 : -0.6), 4, 2.2, '#f2c230')
   } // legs + fins
   B(-4, -1.5, 8, 3, suit) // torso
@@ -1429,7 +1487,7 @@ function nessieWorld(t, ev) {
       W * 0.5 + Math.sin(t * 0.7) * W * 0.05 * (1 - p),
       H * 0.5 + Math.sin(t * 1.1) * 2 * S,
       u,
-      0.06 + 0.94 * sm(0.3, 0.9, p),
+      sm(0, 0.15, p) * (0.06 + 0.94 * sm(0.3, 0.9, p)),
       ep < 0.42 ? 0 : sm(0.42, 0.44, ep),
       t,
     )
@@ -1450,6 +1508,28 @@ function nessieWorld(t, ev) {
     )
   }
 }
+const GLOVE = [
+  '.......ll.........',
+  '....ll.lm..ll.....',
+  '....lm.mm..lm.....',
+  '.ll.mm.mm..mm.....',
+  '.lm.mm.mm..mm.....',
+  '.mm.mm.mm..mm.....',
+  '.mm.mm.mm..mm.....',
+  '.mm.mm.mm..mm.....',
+  '.mmsmmsmmsmmm...ll',
+  '.smmmmmmmmmmm..lmm',
+  '.smmllllllmmm.lmm.',
+  '.ssmmmmmmmmmmmmms.',
+  '.ssmmmmmmmmmmmms..',
+  '..ssmmmmmmmmmms...',
+  '..sssmmmmmmmms....',
+  '...ssssssssss.....',
+  '...aaaaaaaaaa.....',
+  '...ssssssssss.....',
+  '...smmmmmmmms.....',
+  '...smmmmmmmms.....',
+]
 function nessieFrame(t, ev) {
   const ep = ev.ep,
     rot = nessieRot(ep),
@@ -1482,51 +1562,44 @@ function nessieFrame(t, ev) {
   mainCtx.fillStyle = '#02060c'
   mainCtx.fillRect(0, 0, W0, H0)
   mainCtx.save()
-  mainCtx.translate(Math.round(W0 / 2 + dx), Math.round(H0 / 2 + dy))
+  mainCtx.translate(W0 / 2 + dx, H0 / 2 + dy)
+  mainCtx.imageSmoothingEnabled = false
   mainCtx.rotate(rot)
+  // Cover the viewport even at intermediate angles and during camera shake.
+  const drawTank = (buf) => {
+    const w = W0 + 2 * Math.abs(dx),
+      h = H0 + 2 * Math.abs(dy)
+    const c = Math.abs(Math.cos(rot)),
+      s = Math.abs(Math.sin(rot))
+    const zoom = Math.max((w * c + h * s) / buf.width, (h * c + w * s) / buf.height)
+    const width = buf.width * zoom,
+      height = buf.height * zoom
+    mainCtx.drawImage(buf, -width / 2, -height / 2, width, height)
+  }
   if (blend < 1) {
     render(bufA, W0, H0)
     mainCtx.globalAlpha = 1
-    mainCtx.drawImage(bufA, -W0 / 2, -H0 / 2)
+    drawTank(bufA)
   }
   if (blend > 0) {
     render(bufB, H0, W0)
     mainCtx.globalAlpha = blend
-    mainCtx.drawImage(bufB, -H0 / 2, -W0 / 2)
+    drawTank(bufB)
   } // the "sideways" scene is a tall tank turned 90 degrees
   mainCtx.restore()
   mainCtx.globalAlpha = 1
   // Screen-space effects (stuck to the lens): glove, cracks, blackout, impact flash
   const k = sm(0.655, 0.685, ep) * (1 - sm(0.705, 0.725, ep))
   if (k > 0) {
-    const pw = Math.round(W0 * 0.5 * k),
-      cx = W0 / 2 + dx,
-      cy = H0 * 0.55 + (1 - k) * H0 * 0.3 + dy
-    mainCtx.fillStyle = '#1a1f27'
-    mainCtx.fillRect(Math.round(cx - pw / 2), Math.round(cy - pw * 0.3), pw, Math.round(pw * 0.7))
-    for (let f = 0; f < 4; f++) {
-      const fh = Math.round(pw * (f === 1 || f === 2 ? 0.55 : 0.45))
-      mainCtx.fillRect(
-        Math.round(cx - pw / 2 + (f * pw) / 4 + 1),
-        Math.round(cy - pw * 0.3 - fh),
-        Math.round(pw / 4 - 2),
-        fh,
-      )
-    }
-    mainCtx.fillRect(
-      Math.round(cx + pw / 2),
-      Math.round(cy - pw * 0.05),
-      Math.round(pw * 0.3),
-      Math.round(pw * 0.22),
+    const cell = Math.max(1, Math.round(Math.min(W0 / 30, H0 / 23) * k))
+    bitmap(
+      GLOVE,
+      { s: '#142036', m: '#25374b', l: '#40566a', a: '#e3a535' },
+      W0 / 2 + dx,
+      H0 * (0.62 + 0.85 * (1 - k)) + dy,
+      cell,
+      1,
     )
-    mainCtx.fillStyle = '#334052'
-    for (let f = 0; f < 4; f++)
-      mainCtx.fillRect(
-        Math.round(cx - pw / 2 + (f * pw) / 4 + pw * 0.06),
-        Math.round(cy - pw * 0.28),
-        2,
-        Math.round(pw * 0.1),
-      )
   }
   const ca = ep < 0.48 ? 0 : ep > 0.93 ? Math.max(0, 1 - (ep - 0.93) / 0.04) : 1
   if (ca > 0) {
@@ -1561,7 +1634,7 @@ function nessieFrame(t, ev) {
 
 function renderScene(t, ev) {
   const gl = ev && ev.type === 'glow' ? Math.sin(Math.PI * ev.ep) : 0,
-    glow = 0.25 + 0.75 * gl
+    glow = 0.25 + 1.65 * gl
   const boost = ev && ev.type === 'sunbeams' ? Math.sin(Math.PI * ev.ep) : 0
   background(t, boost)
   if (ev && ev.type === 'whale') whale(t, ev)
