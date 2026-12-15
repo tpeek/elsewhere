@@ -5,24 +5,49 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Explore Elsewhere, a collection of ambient graphics, starting with Dusk."
+      content="Explore Elsewhere, a collection of ambient scenes from quiet gardens to low Earth orbit."
     />
     <title>Elsewhere — Ambient graphics</title>
     <link rel="stylesheet" href="pieces/dusk.css" />
     <script type="module" src="player.js"></script>
+    <script type="module" src="gallery.js"></script>
   </head>
   <body>
     <main>
-      <h1>Elsewhere</h1>
+      <header>
+        <h1>Elsewhere</h1>
+        <p>Ambient graphics</p>
+      </header>
       <figure>
         <div
           class="dusk"
           role="img"
           aria-label="A soft apricot glow above a violet horizon fading into deep blue"
         ></div>
-        <figcaption>Dusk</figcaption>
+        <figcaption>Dusk <button type="button" hidden>Play</button></figcaption>
       </figure>
-      <button type="button" hidden>Play</button>
+      <section aria-labelledby="heading">
+        <div class="toolbar">
+          <h2 id="heading">Scenes</h2>
+          <div class="filters" hidden>
+            <input type="search" aria-label="Search scenes" placeholder="Search scenes" />
+            <select aria-label="Filter by version">
+              <option value="">All versions</option>
+              <option>Codex</option>
+              <option>Antigravity</option>
+              <option value="paired">Paired scenes</option>
+            </select>
+          </div>
+        </div>
+        <p role="status"></p>
+        <div class="gallery"></div>
+        <noscript
+          ><p>Enable JavaScript to play individual scenes.</p>
+          <img
+            src="previews.webp"
+            alt="Still frames from the collection, including woodland gardens, ocean waves and views of Earth"
+        /></noscript>
+      </section>
     </main>
   </body>
 </html>

@@ -2,7 +2,7 @@
 
 ## Before the first release
 
-- [ ] Choose the first collection pieces and decide whether to keep Dusk.
+- [ ] Review the 43 imported scenes on physical devices, including the two WebGL fallbacks.
 - [ ] Complete the [manual accessibility review](ACCESSIBILITY-PLAN.md) for each piece.
 - [ ] Check battery use and frame pacing on a physical phone. Suspend offscreen work when needed.
 - [ ] Run the [GitHub setup checklist](SECURITY.md) and confirm checks on a trial pull request.
@@ -19,5 +19,5 @@
 
 ## As the collection grows
 
-- [ ] Give each piece a stable URL and preserve focus when navigating back to the gallery.
+- [x] Give imported pieces stable URLs and restore keyboard focus on return.
 - [ ] Publish coverage for player logic and browser journeys in pull request summaries.

@@ -16,7 +16,7 @@ for (const path of pages) {
           .soft(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
           .toBe(true)
       }
-      if (path === '/') {
+      if (path === '/' || path === '/view.html') {
         const button = page.getByRole('button')
         await expect(button).toHaveAccessibleName('Play')
         await scan('paused')

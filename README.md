@@ -1,6 +1,6 @@
 # Elsewhere
 
-A collection of ambient graphics. **Dusk** is a starter piece for testing playback and accessibility.
+A collection of ambient graphics. Dusk opens the gallery, followed by 22 Codex and 21 Antigravity scenes from the two Meanwhile projects. Choose **Paired scenes** to compare the 14 subjects that have two interpretations.
 
 [View Elsewhere](https://tpeek.github.io/elsewhere/) · [Roadmap](ROADMAP.md) · [Accessibility plan](ACCESSIBILITY-PLAN.md) · [Security](SECURITY.md)
 
@@ -39,12 +39,15 @@ are 30 requests, 1 MiB of decoded resources and 200 KiB of scripts. Adjust
 initial script function usage, load sizes, scans and failure diagnostics for seven days.
 Node coverage appears in the Actions summary.
 
+## Scene viewer
+
+Open a card for a full-window scene. Move the pointer, tap or press a key to reveal the controls. Use the version link to compare interpretations. Reduced motion starts scenes paused. Thunderstorm always starts paused because it contains lightning.
+
+The gallery uses a single WebP contact sheet. Only the selected module loads in the viewer. The Codex space station view loads larger [Earth imagery](EARTH-CREDITS.md) on demand. The initial page budgets above cover the gallery and default viewer.
+
 ## Add a piece
 
-Keep artwork styles in `public/pieces/`. Use Dusk as a reference for a static first frame.
-Add a description in `public/index.html` and wire playback through `public/player.js`.
-The current player targets one piece. Extend the tests to visit each piece when adding navigation.
-Include a still preview and manual accessibility findings in the pull request.
+Add the scene module to the appropriate directory under `public/scenes/` and register its stable ID, subject, source, description and import in `catalog.js`. Use `clock.js` for scheduling so pause and visibility changes work consistently. The preview sheet follows catalog order in five columns of 400 × 225 frames. Update the sheet and gallery count tests when changing the collection.
 
 ## GitHub Pages
 
