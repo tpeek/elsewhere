@@ -1,6 +1,8 @@
 # Elsewhere
 
-A collection of ambient graphics. Dusk opens the gallery, followed by 22 Codex and 21 Antigravity scenes from the two Meanwhile projects. Choose **Paired scenes** to compare the 14 subjects that have two interpretations.
+A collection of ambient graphics. The finished collection includes Infinite fractal zoom, Jellyfish tank, Snowy streetlamp, Space station window and Thunderstorm over a landscape.
+
+On localhost, switch between **Finished** and **Unfinished**. The latter contains Dusk and 38 experiments. The public repository includes their source, but GitHub Pages excludes the entire `public/unfinished/` directory.
 
 [View Elsewhere](https://tpeek.github.io/elsewhere/) · [Roadmap](ROADMAP.md) · [Accessibility plan](ACCESSIBILITY-PLAN.md) · [Security](SECURITY.md)
 
@@ -43,11 +45,11 @@ Node coverage appears in the Actions summary.
 
 Open a card for a full-window scene. Move the pointer, tap or press a key to reveal the controls. Use the version link to compare interpretations. Reduced motion starts scenes paused. Thunderstorm always starts paused because it contains lightning.
 
-The gallery uses a single WebP contact sheet. Only the selected module loads in the viewer. The Codex space station view loads larger [Earth imagery](EARTH-CREDITS.md) on demand. The initial page budgets above cover the gallery and default viewer.
+Finished scenes have individual JPEG previews. Local experiments share a WebP contact sheet. Only the selected module loads in the viewer. The Codex space station view loads larger [Earth imagery](EARTH-CREDITS.md) on demand. The initial page budgets above cover the gallery and default viewer.
 
 ## Add a piece
 
-Add the scene module to the appropriate directory under `public/scenes/` and register its stable ID, subject, source, description and import in `catalog.js`. Use `clock.js` for scheduling so pause and visibility changes work consistently. The preview sheet follows catalog order in five columns of 400 × 225 frames. Update the sheet and gallery count tests when changing the collection.
+Start experiments in `public/unfinished/` and register them in its catalog. Use the shared `public/scenes/clock.js` for scheduling. To promote a scene, move its module and catalog entry to `public/scenes/`, update relative imports, remove the tile index and add a 16:9 JPEG named for the scene ID to `public/stills/`. Update the static preview list in `index.html` and the gallery tests. Keep the original contact sheet tile numbers for the remaining experiments.
 
 ## GitHub Pages
 

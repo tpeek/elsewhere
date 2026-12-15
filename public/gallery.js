@@ -1,4 +1,10 @@
-import { scenes } from './scenes/catalog.js'
+import { scenes, local, unfinished } from './collection.js'
+if (local) {
+  const nav = document.querySelector('nav')
+  nav.hidden = false
+  nav.querySelectorAll('a')[unfinished ? 1 : 0].setAttribute('aria-current', 'page')
+}
+if (unfinished) await import('./unfinished/player.js')
 const form = document.querySelector('.filters')
 const search = form.querySelector('input')
 const source = form.querySelector('select')
@@ -10,12 +16,20 @@ const subjects = new Set(
     .filter((s, i) => scenes.some((other, j) => j !== i && s.subject === other.subject))
     .map((s) => s.subject),
 )
-const cards = scenes.map((scene, i) => {
+if (!subjects.size) source.querySelector('[value=paired]').remove()
+const cards = scenes.map((scene) => {
   const link = document.createElement('a')
   link.id = scene.id
-  const image = document.createElement('span')
+  const image = document.createElement(unfinished ? 'span' : 'img')
   image.className = 'thumb'
-  image.style.backgroundPosition = (i % 5) * 25 + '% ' + Math.floor(i / 5) * 12.5 + '%'
+  if (unfinished) {
+    image.classList.add('tile')
+    image.style.backgroundPosition =
+      (scene.tile % 5) * 25 + '% ' + Math.floor(scene.tile / 5) * 12.5 + '%'
+  } else {
+    image.src = 'stills/' + scene.id + '.jpg'
+    image.alt = ''
+  }
   const text = document.createElement('span')
   text.textContent = scene.title
   const version = document.createElement('small')
@@ -28,6 +42,7 @@ function render() {
   const q = search.value.trim().toLowerCase()
   const filter = source.value
   const query = new URLSearchParams()
+  if (unfinished) query.set('view', 'unfinished')
   if (q) query.set('q', search.value)
   if (filter) query.set('source', filter)
   let count = 0

@@ -1,11 +1,41 @@
 import { test, expect } from '@playwright/test'
 import { scenes } from '../../public/scenes/catalog.js'
+import { scenes as drafts } from '../../public/unfinished/catalog.js'
+const ids = [
+  'antigravity-infinite-fractal-zoom',
+  'codex-jellyfish-tank',
+  'antigravity-snowy-streetlamp',
+  'codex-space-station-window',
+  'antigravity-thunderstorm',
+]
+test('production ignores draft requests and cycles only through finished scenes', async ({
+  page,
+  baseURL,
+}) => {
+  const origin = 'https://elsewhere.test'
+  await page.route(origin + '/**', async (route) => {
+    const response = await route.fetch({ url: route.request().url().replace(origin, baseURL) })
+    await route.fulfill({ response })
+  })
+  await page.goto(origin + '/?view=unfinished')
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await expect(page.locator('.gallery a')).toHaveCount(5)
+  expect(await page.locator('.gallery a').evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(
+    ids,
+  )
+  await page.goto(origin + '/view.html?scene=codex-fireplace&view=unfinished')
+  await expect(page.getByRole('heading')).toContainText('Jellyfish tank')
+  await expect(page.locator('#alternate')).toBeHidden()
+  await expect(page.locator('#next')).toHaveAttribute('href', '?scene=antigravity-snowy-streetlamp')
+})
 test('search and switch versions, then return to the same gallery selection', async ({ page }) => {
   await page.goto('/')
   const links = page.locator('.gallery a:visible')
-  await expect(links).toHaveCount(43)
+  await expect(links).toHaveCount(5)
+  await page.getByRole('link', { name: 'Unfinished' }).click()
+  await expect(links).toHaveCount(38)
   await page.getByRole('combobox').selectOption('paired')
-  await expect(links).toHaveCount(28)
+  await expect(links).toHaveCount(24)
   await page.getByRole('searchbox').fill('Koi')
   await expect(links).toHaveCount(2)
   await links.first().click()
@@ -55,7 +85,7 @@ test('all catalog entries load and draw without script or asset errors', async (
   page.on('response', (r) => {
     if (!r.ok()) errors.push(r.url())
   })
-  for (const item of scenes) {
+  for (const item of [...scenes, ...drafts]) {
     await page.goto('/view.html?scene=' + item.id)
     await expect(page.getByRole('button'), item.id).toHaveAccessibleName('Play')
     await expect(page.locator('canvas')).toHaveAttribute('aria-label', item.description)

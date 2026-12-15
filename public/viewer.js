@@ -1,14 +1,17 @@
-import { scenes } from './scenes/catalog.js'
+import { scenes, unfinished } from './collection.js'
 import { connect } from './scenes/clock.js'
 const params = new URLSearchParams(location.search)
 const index = scenes.findIndex((item) => item.id === params.get('scene'))
-const scene = scenes[Math.max(0, index)]
+const scene =
+  scenes[index] ?? scenes.find((item) => item.id === 'codex-jellyfish-tank') ?? scenes[0]
 const message = document.querySelector('#message')
 const title = scene.title + ' · ' + scene.source
 document.title = title + ' · Elsewhere'
 document.querySelector('h1').textContent = title
 document.querySelector('canvas').setAttribute('aria-label', scene.description)
 params.delete('scene')
+if (unfinished) params.set('view', 'unfinished')
+else params.delete('view')
 const filters = params.toString()
 const back = new URLSearchParams(filters)
 back.set('focus', scene.id)
