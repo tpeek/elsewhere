@@ -2,7 +2,7 @@
 
 A collection of ambient graphics. **Dusk** is a starter piece for testing playback and accessibility.
 
-[Roadmap](ROADMAP.md) · [Accessibility plan](ACCESSIBILITY-PLAN.md) · [Security](SECURITY.md)
+[View Elsewhere](https://tpeek.github.io/elsewhere/) · [Roadmap](ROADMAP.md) · [Accessibility plan](ACCESSIBILITY-PLAN.md) · [Security](SECURITY.md)
 
 ## Development
 
@@ -45,3 +45,7 @@ Keep artwork styles in `public/pieces/`. Use Dusk as a reference for a static fi
 Add a description in `public/index.html` and wire playback through `public/player.js`.
 The current player targets one piece. Extend the tests to visit each piece when adding navigation.
 Include a still preview and manual accessibility findings in the pull request.
+
+## GitHub Pages
+
+Changes to `public/` or the Pages workflow on `main` publish automatically. To republish the current site, run **Publish Elsewhere** on `main` in GitHub Actions. Use relative paths for assets so they load under `/elsewhere/`.
