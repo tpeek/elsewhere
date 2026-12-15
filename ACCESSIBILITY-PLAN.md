@@ -21,4 +21,4 @@ Chromium runs axe and checks horizontal overflow at 320 and 1280 pixels in both 
 ## Evidence
 
 Record date, piece, commit, platform, browser, assistive technology, criterion,
-steps, expected and observed behavior, and issue or retest link. Manual review is pending for Dusk.
+steps, expected and observed behavior, and issue or retest link. Manual review is pending for Dusk and the imported scenes. Include the gallery filters, paired version links, idle controls and thunderstorm warning.

@@ -1,5 +1,16 @@
+document.querySelector('section').insertAdjacentHTML(
+  'beforebegin',
+  `<figure>
+        <div
+          class="dusk"
+          role="img"
+          aria-label="A soft apricot glow above a violet horizon fading into deep blue"
+        ></div>
+        <figcaption>Dusk <button type="button" hidden>Play</button></figcaption>
+      </figure>`,
+)
 const artwork = document.querySelector('.dusk')
-const button = document.querySelector('button')
+const button = document.querySelector('figure button')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
 function setPlaying(playing) {

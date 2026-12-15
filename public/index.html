@@ -5,24 +5,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Explore Elsewhere, a collection of ambient graphics, starting with Dusk."
+      content="Explore Elsewhere, a collection of ambient scenes from a snowy streetlamp to low Earth orbit."
     />
     <title>Elsewhere — Ambient graphics</title>
-    <link rel="stylesheet" href="pieces/dusk.css" />
-    <script type="module" src="player.js"></script>
+    <link rel="stylesheet" href="gallery.css" />
+
+    <script type="module" src="gallery.js"></script>
   </head>
   <body>
     <main>
-      <h1>Elsewhere</h1>
-      <figure>
-        <div
-          class="dusk"
-          role="img"
-          aria-label="A soft apricot glow above a violet horizon fading into deep blue"
-        ></div>
-        <figcaption>Dusk</figcaption>
-      </figure>
-      <button type="button" hidden>Play</button>
+      <header>
+        <h1>Elsewhere</h1>
+        <p>Ambient graphics</p>
+      </header>
+
+      <nav hidden aria-label="Scene status">
+        <a href="./">Finished</a><a href="?view=unfinished">Unfinished</a>
+      </nav>
+      <section aria-labelledby="heading">
+        <div class="toolbar">
+          <h2 id="heading">Scenes</h2>
+          <input type="search" aria-label="Search scenes" placeholder="Search scenes" hidden />
+        </div>
+        <p role="status"></p>
+        <div class="gallery"></div>
+        <noscript
+          ><p>Enable JavaScript to play these five scenes.</p>
+          <img src="stills/jellyfish.jpg" alt="Jellyfish" /><img
+            src="stills/codex-space-station-window.jpg"
+            alt="Orbit" /><img
+            src="stills/antigravity-snowy-streetlamp.jpg"
+            alt="Snowy streetlamp" /><img
+            src="stills/antigravity-thunderstorm.jpg"
+            alt="Thunderstorm over a landscape" /><img
+            src="stills/antigravity-infinite-fractal-zoom.jpg"
+            alt="Zoom fractal"
+        /></noscript>
+      </section>
     </main>
   </body>
 </html>

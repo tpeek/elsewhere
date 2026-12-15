@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { pages } from '../pages.js'
-for (const path of pages) {
+for (const path of [...pages, '/?view=unfinished']) {
   for (const colorScheme of ['light', 'dark']) {
     test(path + ' ' + colorScheme, async ({ page }, info) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
@@ -16,7 +16,7 @@ for (const path of pages) {
           .soft(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
           .toBe(true)
       }
-      if (path === '/') {
+      if (path === '/?view=unfinished' || path === '/view.html') {
         const button = page.getByRole('button')
         await expect(button).toHaveAccessibleName('Play')
         await scan('paused')

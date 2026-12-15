@@ -1,0 +1,128 @@
+import { test, expect } from '@playwright/test'
+import { scenes } from '../../public/scenes/catalog.js'
+import { scenes as drafts } from '../../public/unfinished/catalog.js'
+const ids = [
+  'jellyfish',
+  'codex-space-station-window',
+  'antigravity-snowy-streetlamp',
+  'antigravity-thunderstorm',
+  'antigravity-infinite-fractal-zoom',
+]
+test('production ignores draft requests and cycles only through finished scenes', async ({
+  page,
+  baseURL,
+}) => {
+  const origin = 'https://elsewhere.test'
+  await page.route(origin + '/**', async (route) => {
+    const response = await route.fetch({ url: route.request().url().replace(origin, baseURL) })
+    await route.fulfill({ response })
+  })
+  await page.goto(origin + '/?view=unfinished')
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await expect(page.locator('.gallery a')).toHaveCount(5)
+  expect(await page.locator('.gallery a').evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(
+    ids,
+  )
+  await page.goto(origin + '/view.html?scene=codex-jellyfish-tank&view=unfinished')
+  await expect(page.getByRole('heading')).toHaveText('Jellyfish')
+  await expect(page.locator('.controls button')).toBeVisible()
+  await expect(page.locator('.tank-admin')).toHaveCount(0)
+  await expect(page.locator('#alternate')).toBeHidden()
+  await expect(page.locator('#next')).toHaveAttribute('href', '?scene=codex-space-station-window')
+})
+test('search and switch versions, then return to the same gallery selection', async ({ page }) => {
+  await page.goto('/')
+  const links = page.locator('.gallery a:visible')
+  await expect(links).toHaveCount(5)
+  await expect(page.getByRole('combobox')).toHaveCount(0)
+  await expect(links.first()).toHaveAccessibleName('Jellyfish')
+  await page.getByRole('link', { name: 'Unfinished' }).click()
+  await expect(links).toHaveCount(39)
+  await expect(page.locator('#codex-jellyfish-tank')).toBeVisible()
+  await expect(page.locator('#jellyfish')).toHaveCount(0)
+  await expect(page.getByRole('combobox')).toHaveCount(0)
+  await page.getByRole('searchbox').fill('Koi')
+  await expect(links).toHaveCount(2)
+  await links.first().click()
+  await expect(page.getByRole('heading')).toHaveText('Koi pond')
+  await expect(page).toHaveTitle('Koi pond · Elsewhere')
+  await page.getByText('Other version').click()
+  await expect(page).toHaveURL(/scene=antigravity-koi-pond/)
+  await expect(page.getByRole('heading')).toHaveText('Koi pond')
+  await page.getByText('← Elsewhere').click()
+  await expect(links).toHaveCount(2)
+  await expect(links.last()).toBeFocused()
+})
+test('reduced motion and manual playback in both collections', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 480, height: 320 })
+  for (const id of ['codex-fireplace', 'antigravity-fireplace', 'jellyfish']) {
+    await page.goto('/view.html?scene=' + id)
+    const button = page.locator('.controls button')
+    await expect(button).toHaveAccessibleName('Play')
+    const canvas = page.locator('canvas')
+    const changed = () =>
+      canvas.evaluate(async (el) => {
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+        await frame()
+        const before = el.toDataURL()
+        await frame()
+        await frame()
+        return before !== el.toDataURL()
+      })
+    expect(await changed()).toBe(false)
+    await button.click()
+    await expect(button).toHaveAccessibleName('Pause')
+    await expect.poll(changed).toBe(true)
+    await button.click()
+    await expect(button).toHaveAccessibleName('Play')
+    expect(await changed()).toBe(false)
+  }
+})
+test('all catalog entries load and draw without script or asset errors', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Full catalog smoke test in Chromium')
+  test.setTimeout(180000)
+  await page.setViewportSize({ width: 640, height: 400 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('response', (r) => {
+    if (!r.ok()) errors.push(r.url())
+  })
+  for (const item of [...scenes, ...drafts]) {
+    await page.goto('/view.html?scene=' + item.id)
+    await expect(page.locator('.controls button'), item.id).toHaveAccessibleName('Play')
+    await expect(page.locator('canvas')).toHaveAttribute('aria-label', item.description)
+    await expect.poll(() => page.locator('canvas').evaluate((el) => el.width)).toBeGreaterThan(300)
+    if (item.id === 'codex-space-station-window')
+      await expect(page.locator('#renderer-mode')).toHaveText(/Software|WebGL/, { timeout: 15000 })
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    )
+    expect(errors, item.id).toEqual([])
+  }
+})
+
+test('local tank controls change resolution and override scheduled events', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 480 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/view.html?scene=jellyfish')
+  await page.getByText('Admin controls').click()
+  await page.getByLabel('Rows', { exact: true }).fill('120')
+  await expect(page.locator('canvas')).toHaveAttribute('height', '120')
+  await page.getByLabel('Speed').fill('5')
+  const shark = page.getByRole('button', { name: 'Shark' })
+  await shark.click()
+  await expect(shark).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Normal' }).click()
+  await expect(shark).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.controls button')).toHaveText('Play')
+  await page.getByText('Admin controls').click()
+  await expect(shark).toBeHidden()
+})
