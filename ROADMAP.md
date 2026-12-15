@@ -21,3 +21,53 @@
 
 - [x] Give imported pieces stable URLs and restore keyboard focus on return.
 - [ ] Publish coverage for player logic and browser journeys in pull request summaries.
+
+## Jellyfish tank · Pixel art
+
+Checked events are playable in the [local tank](public/unfinished/jellyfish.js) under Unfinished. The original ten are the fish school, whale, bubbles, glow, swarm, turtle, manta, crab, giant jelly and sunbeams.
+
+The tank also has a squid, anglerfish, eel, pufferfish, message in a bottle and Nessie. The diver appears during Nessie’s visit. The checklist tracks a standalone diver and a separate sea monster silhouette.
+
+### Creatures
+
+- [x] Seahorse
+- [x] Octopus
+- [x] Shark
+- [x] Dolphin pod
+- [x] Clownfish pair
+- [x] Lanternfish school
+- [x] Barracuda circle (fish tornado)
+- [x] Sunfish
+- [x] Hammerhead pair
+- [x] Hermit crab
+- [ ] Creeping starfish
+- [ ] Nautilus
+
+### Phenomena
+
+- [ ] Marine snow storm
+- [ ] Plankton bloom
+- [ ] Current surge that makes everything sway
+- [ ] Thermal vent plume
+- [ ] Lightning flash through the surface
+- [ ] Rain ripples overhead
+- [ ] Eclipse dimming
+- [ ] Aurora ribbon
+- [ ] Sonar rings from whale song
+- [ ] Red tide
+- [ ] Caustics shimmer
+- [ ] Bait ball
+
+### Objects and quirks
+
+- [ ] Treasure chest opening
+- [ ] Shipwreck silhouette
+- [ ] Sinking anchor
+- [ ] Diver
+- [ ] Submarine with a light beam
+- [ ] Old boot
+- [ ] Coins sparkling down
+- [ ] Floating lantern
+- [ ] Rubber duck at the surface
+- [ ] Sea monster silhouette
+- [ ] UFO beam
