@@ -2,19 +2,20 @@ export const scenes = [
   {
     id: 'antigravity-infinite-fractal-zoom',
     subject: 'infinite-fractal-zoom',
-    title: 'Infinite fractal zoom',
+    title: 'Zoom fractal',
     description:
       'A continuous, hypnotic Mandelbrot dive smoothly crossfading through spirals and seahorse valleys.',
     source: 'Antigravity',
     load: () => import('./antigravity/infinite-fractal-zoom.js'),
   },
   {
-    id: 'codex-jellyfish-tank',
+    id: 'jellyfish',
     subject: 'jellyfish-tank',
-    title: 'Jellyfish tank',
-    description: 'Translucent jellyfish drift through a deep blue tank',
-    source: 'Codex',
-    load: () => import('./codex/jellyfish-tank.js'),
+    title: 'Jellyfish',
+    description:
+      'Pixelated jellyfish drift above a reef as other sea creatures occasionally swim past.',
+    source: 'Pixel art',
+    load: () => import('./jellyfish.js'),
   },
   {
     id: 'antigravity-snowy-streetlamp',
@@ -28,7 +29,7 @@ export const scenes = [
   {
     id: 'codex-space-station-window',
     subject: 'space-station-window',
-    title: 'Space station window',
+    title: 'Orbit',
     description:
       'Simulated orbital camera view of Earth, its glowing atmosphere, and station hardware',
     source: 'Codex',

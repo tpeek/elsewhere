@@ -146,7 +146,7 @@ export const scenes = [
     tile: 15,
     id: 'codex-infinite-fractal-zoom',
     subject: 'infinite-fractal-zoom',
-    title: 'Infinite fractal zoom',
+    title: 'Zoom fractal',
     description: 'Colorful fractal boundaries unfold as the view zooms inward',
     source: 'Codex',
     load: () => import('./codex/infinite-fractal-zoom.js'),
@@ -190,14 +190,13 @@ export const scenes = [
     load: () => import('./antigravity/japanese-zen-garden.js'),
   },
   {
-    id: 'jellyfish',
+    id: 'codex-jellyfish-tank',
     subject: 'jellyfish-tank',
-    title: 'Jellyfish tank',
-    description:
-      'Pixelated jellyfish drift above a reef as other sea creatures occasionally swim past.',
-    source: 'Pixel art',
-    preview: 'unfinished/jellyfish.jpg',
-    load: () => import('./jellyfish.js'),
+    title: 'Jellyfish',
+    description: 'Translucent jellyfish drift through a deep blue tank',
+    source: 'Codex',
+    preview: 'unfinished/codex-jellyfish-tank.jpg',
+    load: () => import('./codex/jellyfish-tank.js'),
   },
   {
     tile: 22,
@@ -345,7 +344,7 @@ export const scenes = [
     tile: 39,
     id: 'antigravity-space-station-window',
     subject: 'space-station-window',
-    title: 'Space station window',
+    title: 'Orbit',
     description:
       'An orbital cupola overlooking a slowly turning Earth, drifting cloud bands, city lights, and a quiet starfield.',
     source: 'Antigravity',

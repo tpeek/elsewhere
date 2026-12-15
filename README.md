@@ -1,6 +1,6 @@
 # Elsewhere
 
-A collection of ambient graphics. The finished collection includes Infinite fractal zoom, Jellyfish tank, Snowy streetlamp, Space station window and Thunderstorm over a landscape.
+A collection of ambient graphics. The finished collection includes Zoom fractal, Jellyfish, Snowy streetlamp, Orbit and Thunderstorm over a landscape.
 
 On localhost, switch between **Finished** and **Unfinished**. The latter contains Dusk and 39 experiments. The public repository includes their source, but GitHub Pages excludes the entire `public/unfinished/` directory.
 
@@ -45,7 +45,7 @@ Node coverage appears in the Actions summary.
 
 Open a card for a full-window scene. Move the pointer, tap or press a key to reveal the controls. Use the version link to compare interpretations. Reduced motion starts scenes paused. Thunderstorm always starts paused because it contains lightning.
 
-Finished scenes have individual JPEG previews. Local experiments share a WebP contact sheet. Only the selected module loads in the viewer. The Codex space station view loads larger [Earth imagery](EARTH-CREDITS.md) on demand. The initial page budgets above cover the gallery and default viewer.
+Finished scenes have individual JPEG previews. Local experiments share a WebP contact sheet. Only the selected module loads in the viewer. Orbit loads larger [Earth imagery](EARTH-CREDITS.md) on demand. The initial page budgets above cover the gallery and default viewer.
 
 ## Add a piece
 

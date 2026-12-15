@@ -1,4 +1,4 @@
-import { mount } from './ambient.js'
+import { mount } from '../../scenes/codex/ambient.js'
 mount(({ W, H, random, ellipse, linear, glow, layer }) => {
   const r = random(734)
   const water = layer((c) => {

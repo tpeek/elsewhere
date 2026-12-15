@@ -25,7 +25,7 @@ test('static fallback', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false })
   await page.goto('/')
   await expect(page.getByRole('img')).toHaveCount(5)
-  await expect(page.getByRole('img', { name: 'Jellyfish tank' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Jellyfish' })).toBeVisible()
   await expect(page.getByRole('navigation')).toHaveCount(0)
   await page.close()
 })

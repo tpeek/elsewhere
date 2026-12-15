@@ -2,11 +2,11 @@ import { test, expect } from '@playwright/test'
 import { scenes } from '../../public/scenes/catalog.js'
 import { scenes as drafts } from '../../public/unfinished/catalog.js'
 const ids = [
-  'antigravity-infinite-fractal-zoom',
-  'codex-jellyfish-tank',
-  'antigravity-snowy-streetlamp',
+  'jellyfish',
   'codex-space-station-window',
+  'antigravity-snowy-streetlamp',
   'antigravity-thunderstorm',
+  'antigravity-infinite-fractal-zoom',
 ]
 test('production ignores draft requests and cycles only through finished scenes', async ({
   page,
@@ -23,28 +23,32 @@ test('production ignores draft requests and cycles only through finished scenes'
   expect(await page.locator('.gallery a').evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(
     ids,
   )
-  await page.goto(origin + '/view.html?scene=codex-fireplace&view=unfinished')
-  await expect(page.getByRole('heading')).toContainText('Jellyfish tank')
+  await page.goto(origin + '/view.html?scene=codex-jellyfish-tank&view=unfinished')
+  await expect(page.getByRole('heading')).toHaveText('Jellyfish')
+  await expect(page.locator('.controls button')).toBeVisible()
+  await expect(page.locator('.tank-admin')).toHaveCount(0)
   await expect(page.locator('#alternate')).toBeHidden()
-  await expect(page.locator('#next')).toHaveAttribute('href', '?scene=antigravity-snowy-streetlamp')
+  await expect(page.locator('#next')).toHaveAttribute('href', '?scene=codex-space-station-window')
 })
 test('search and switch versions, then return to the same gallery selection', async ({ page }) => {
   await page.goto('/')
   const links = page.locator('.gallery a:visible')
   await expect(links).toHaveCount(5)
+  await expect(page.getByRole('combobox')).toHaveCount(0)
+  await expect(links.first()).toHaveAccessibleName('Jellyfish')
   await page.getByRole('link', { name: 'Unfinished' }).click()
   await expect(links).toHaveCount(39)
-  await page.getByRole('combobox').selectOption('Pixel art')
-  await expect(links).toHaveCount(1)
-  await expect(links).toContainText('Jellyfish tank')
-  await page.getByRole('combobox').selectOption('paired')
-  await expect(links).toHaveCount(24)
+  await expect(page.locator('#codex-jellyfish-tank')).toBeVisible()
+  await expect(page.locator('#jellyfish')).toHaveCount(0)
+  await expect(page.getByRole('combobox')).toHaveCount(0)
   await page.getByRole('searchbox').fill('Koi')
   await expect(links).toHaveCount(2)
   await links.first().click()
-  await expect(page.getByRole('heading')).toContainText('Codex')
-  await page.getByText('View Antigravity').click()
-  await expect(page.getByRole('heading')).toContainText('Antigravity')
+  await expect(page.getByRole('heading')).toHaveText('Koi pond')
+  await expect(page).toHaveTitle('Koi pond · Elsewhere')
+  await page.getByText('Other version').click()
+  await expect(page).toHaveURL(/scene=antigravity-koi-pond/)
+  await expect(page.getByRole('heading')).toHaveText('Koi pond')
   await page.getByText('← Elsewhere').click()
   await expect(links).toHaveCount(2)
   await expect(links.last()).toBeFocused()
@@ -109,15 +113,16 @@ test('local tank controls change resolution and override scheduled events', asyn
   await page.setViewportSize({ width: 640, height: 480 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/view.html?scene=jellyfish')
+  await page.getByText('Admin controls').click()
   await page.getByLabel('Rows', { exact: true }).fill('120')
   await expect(page.locator('canvas')).toHaveAttribute('height', '120')
   await page.getByLabel('Speed').fill('5')
-  const whale = page.getByRole('button', { name: 'Whale' })
-  await whale.click()
-  await expect(whale).toHaveAttribute('aria-pressed', 'true')
+  const shark = page.getByRole('button', { name: 'Shark' })
+  await shark.click()
+  await expect(shark).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Normal' }).click()
-  await expect(whale).toHaveAttribute('aria-pressed', 'false')
+  await expect(shark).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('.controls button')).toHaveText('Play')
   await page.getByText('Admin controls').click()
-  await expect(whale).toBeHidden()
+  await expect(shark).toBeHidden()
 })

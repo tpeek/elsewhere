@@ -2,14 +2,14 @@ import { scenes, unfinished } from './collection.js'
 import { connect } from './scenes/clock.js'
 const params = new URLSearchParams(location.search)
 const index = scenes.findIndex((item) => item.id === params.get('scene'))
-const scene =
-  scenes[index] ?? scenes.find((item) => item.id === 'codex-jellyfish-tank') ?? scenes[0]
+const scene = scenes[index] ?? scenes.find((item) => item.id === 'jellyfish') ?? scenes[0]
 const message = document.querySelector('#message')
-const title = scene.title + ' · ' + scene.source
+const title = scene.title
 document.title = title + ' · Elsewhere'
 document.querySelector('h1').textContent = title
 document.querySelector('canvas').setAttribute('aria-label', scene.description)
 params.delete('scene')
+params.delete('source')
 if (unfinished) params.set('view', 'unfinished')
 else params.delete('view')
 const filters = params.toString()
@@ -21,7 +21,6 @@ const link = (id, item) => {
   const a = document.getElementById(id)
   a.href = '?scene=' + item.id + (filters ? '&' + filters : '')
   a.hidden = false
-  if (id === 'alternate') a.textContent = 'View ' + item.source
 }
 link('next', scenes[(scenes.indexOf(scene) + 1) % scenes.length])
 link(
