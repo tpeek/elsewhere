@@ -7,7 +7,7 @@ Track each applicable criterion and the evidence for it before claiming conforma
 
 Playwright checks focus, Space and Enter, live changes to reduced motion,
 reduced motion at startup and the experience without JavaScript.
-Chromium runs axe and checks horizontal overflow at two widths in both playback states.
+Chromium runs axe and checks horizontal overflow at 320 and 1280 pixels in both playback states and color schemes. Additional checks cover keyboard focus, target size, forced colors and 200% root text.
 
 ## Manual review for each piece
 

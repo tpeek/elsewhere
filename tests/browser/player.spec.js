@@ -5,7 +5,9 @@ test('keyboard playback respects changes to reduced motion', async ({ page, brow
   await page.goto('/')
   const art = page.getByRole('img')
   await expect(art).toHaveCSS('animation-play-state', 'running')
-  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
+  await page.keyboard.press(
+    browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab',
+  )
   await expect(page.getByRole('button', { name: 'Pause' })).toBeFocused()
   await page.keyboard.press('Space')
   await expect(art).toHaveCSS('animation-play-state', 'paused')

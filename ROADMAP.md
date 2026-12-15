@@ -13,9 +13,11 @@
 - [x] Exercise playback in Chromium, Firefox and WebKit.
 - [x] Scan both playback states at 320 and 1280 CSS pixels.
 - [x] Configure dependency audits, weekly updates and CodeQL workflows.
+- [x] Compare still frames at 375 and 1280 pixels in pull requests.
+- [x] Check initial resource budgets, page metadata, internal links and load errors.
+- [x] Report Node test coverage and initial Chromium script usage.
 
 ## As the collection grows
 
 - [ ] Give each piece a stable URL and preserve focus when navigating back to the gallery.
-- [ ] Add advisory screenshot comparisons with motion paused at a reproducible frame.
 - [ ] Publish coverage for player logic and browser journeys in pull request summaries.

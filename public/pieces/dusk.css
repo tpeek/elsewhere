@@ -2,28 +2,61 @@ body {
   background: #14131a;
   color: #fff8eb;
   margin: 0;
-  font: 1rem system-ui, sans-serif;
+  font:
+    1rem system-ui,
+    sans-serif;
 }
-main { padding: 4vw; }
-h1 { font: normal clamp(2rem, 5vw, 5rem) Georgia, serif; margin: 0 0 4vh; }
-figure { margin: 0; }
-figcaption { margin: 1rem 0; }
+
+main {
+  padding: 4vw;
+}
+
+h1 {
+  font:
+    normal clamp(2rem, 5vw, 5rem) Georgia,
+    serif;
+  margin: 0 0 4vh;
+}
+
+figure {
+  margin: 0;
+}
+
+figcaption {
+  margin: 1rem 0;
+}
+
 .dusk {
   height: 58svh;
   border-radius: 1rem;
   background:
     radial-gradient(ellipse at 50% 58%, #ffe1a2, #ff967255 22%, transparent 52%) 35% 50% / 180% 120%,
     linear-gradient(#242657, #ad8ab1 42%, #f39483 60%, #674980 62%, #191f41);
+  animation: drift 28s ease-in-out infinite alternate paused;
 }
-.dusk { animation: drift 28s ease-in-out infinite alternate paused; }
-.dusk.playing { animation-play-state: running; }
-@keyframes drift { to { background-position: 70% 55%, 0 0; } }
+
+.dusk.playing {
+  animation-play-state: running;
+}
+
+@keyframes drift {
+  to {
+    background-position:
+      70% 55%,
+      0 0;
+  }
+}
+
 button {
   background: transparent;
   color: inherit;
   border: 1px solid;
   border-radius: 2rem;
-  padding: .75rem 1.5rem;
+  padding: 0.75rem 1.5rem;
   font: inherit;
 }
-button:focus-visible { outline: 3px solid #ffcc91; outline-offset: 5px; }
+
+button:focus-visible {
+  outline: 3px solid #ffcc91;
+  outline-offset: 5px;
+}
