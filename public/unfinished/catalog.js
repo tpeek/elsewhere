@@ -190,6 +190,16 @@ export const scenes = [
     load: () => import('./antigravity/japanese-zen-garden.js'),
   },
   {
+    id: 'jellyfish',
+    subject: 'jellyfish-tank',
+    title: 'Jellyfish tank',
+    description:
+      'Pixelated jellyfish drift above a reef as other sea creatures occasionally swim past.',
+    source: 'Pixel art',
+    preview: 'unfinished/jellyfish.jpg',
+    load: () => import('./jellyfish.js'),
+  },
+  {
     tile: 22,
     id: 'codex-koi-pond',
     subject: 'koi-pond',

@@ -16,18 +16,22 @@ const subjects = new Set(
     .filter((s, i) => scenes.some((other, j) => j !== i && s.subject === other.subject))
     .map((s) => s.subject),
 )
-if (!subjects.size) source.querySelector('[value=paired]').remove()
+const paired = source.querySelector('[value=paired]')
+for (const version of new Set(scenes.map((scene) => scene.source)))
+  source.add(new Option(version), paired)
+if (!subjects.size) paired.remove()
 const cards = scenes.map((scene) => {
   const link = document.createElement('a')
   link.id = scene.id
-  const image = document.createElement(unfinished ? 'span' : 'img')
+  const tiled = Number.isInteger(scene.tile)
+  const image = document.createElement(tiled ? 'span' : 'img')
   image.className = 'thumb'
-  if (unfinished) {
+  if (tiled) {
     image.classList.add('tile')
     image.style.backgroundPosition =
       (scene.tile % 5) * 25 + '% ' + Math.floor(scene.tile / 5) * 12.5 + '%'
   } else {
-    image.src = 'stills/' + scene.id + '.jpg'
+    image.src = scene.preview ?? 'stills/' + scene.id + '.jpg'
     image.alt = ''
   }
   const text = document.createElement('span')

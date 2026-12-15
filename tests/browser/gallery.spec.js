@@ -33,7 +33,10 @@ test('search and switch versions, then return to the same gallery selection', as
   const links = page.locator('.gallery a:visible')
   await expect(links).toHaveCount(5)
   await page.getByRole('link', { name: 'Unfinished' }).click()
-  await expect(links).toHaveCount(38)
+  await expect(links).toHaveCount(39)
+  await page.getByRole('combobox').selectOption('Pixel art')
+  await expect(links).toHaveCount(1)
+  await expect(links).toContainText('Jellyfish tank')
   await page.getByRole('combobox').selectOption('paired')
   await expect(links).toHaveCount(24)
   await page.getByRole('searchbox').fill('Koi')
@@ -49,8 +52,8 @@ test('search and switch versions, then return to the same gallery selection', as
 test('reduced motion and manual playback in both collections', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 480, height: 320 })
-  for (const source of ['codex', 'antigravity']) {
-    await page.goto('/view.html?scene=' + source + '-fireplace')
+  for (const id of ['codex-fireplace', 'antigravity-fireplace', 'jellyfish']) {
+    await page.goto('/view.html?scene=' + id)
     const button = page.getByRole('button')
     await expect(button).toHaveAccessibleName('Play')
     const canvas = page.locator('canvas')
