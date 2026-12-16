@@ -1,4 +1,6 @@
+import { countView } from './analytics.js'
 import { scenes, local, unfinished } from './collection.js'
+countView()
 if (local) {
   const nav = document.querySelector('nav')
   nav.hidden = false

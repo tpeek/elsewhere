@@ -1,8 +1,10 @@
+import { countView } from './analytics.js'
 import { scenes, unfinished } from './collection.js'
 import { connect } from './scenes/clock.js'
 const params = new URLSearchParams(location.search)
 const index = scenes.findIndex((item) => item.id === params.get('scene'))
 const scene = scenes[index] ?? scenes.find((item) => item.id === 'jellyfish') ?? scenes[0]
+countView(scene.id)
 const message = document.querySelector('#message')
 const title = scene.title
 document.title = title + ' · Elsewhere'

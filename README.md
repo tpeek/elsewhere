@@ -54,3 +54,7 @@ Start experiments in `public/unfinished/` and register them in its catalog. Use 
 ## GitHub Pages
 
 Changes to `public/` or the Pages workflow on `main` publish automatically. To republish the current site, run **Publish Elsewhere** on `main` in GitHub Actions. Use relative paths for assets so they load under `/elsewhere/`.
+
+## Traffic
+
+Only top-level visits on the published GitHub Pages site send a low-priority image request to [GoatCounter](https://tpeek-elsewhere.goatcounter.com/). The counter uses a fixed page or catalog path and a random cache buster. It omits query strings and referrers and skips local previews, embedded pages, Do Not Track and Global Privacy Control.
