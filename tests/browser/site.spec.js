@@ -16,6 +16,28 @@ for (const path of pages) {
       'content',
       /width=device-width/,
     )
+    const card = 'https://tpeek.github.io/elsewhere/elsewhere.jpg'
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', card)
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', card)
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image',
+    )
+    const assets = await page.evaluate(async () => {
+      const icons = [...document.querySelectorAll('link[rel$="icon"]')].map((link) => link.href)
+      return Promise.all(
+        [...icons, 'elsewhere.jpg'].map(async (src) => {
+          const image = new Image()
+          image.src = src
+          await image.decode()
+          return [new URL(image.src).pathname, image.naturalWidth, image.naturalHeight]
+        }),
+      )
+    })
+    expect(assets).toContainEqual(['/favicon.png', 32, 32])
+    expect(assets).toContainEqual(['/apple-touch-icon.png', 180, 180])
+    expect(assets).toContainEqual(['/elsewhere.jpg', 1200, 630])
+    expect(assets.map(([path]) => path)).toContain('/favicon.svg')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const links = await page.locator('a[href]').evaluateAll((nodes) => nodes.map((n) => n.href))
     for (const link of new Set(links)) {
