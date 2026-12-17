@@ -11,7 +11,11 @@ const search = document.querySelector('input[type=search]')
 const status = document.querySelector('[role=status]')
 const grid = document.querySelector('.gallery')
 const params = new URLSearchParams(location.search)
+// Keep the published links and thumbnails available before the module loads.
+if (unfinished) grid.replaceChildren()
 const cards = scenes.map((scene) => {
+  const published = document.getElementById(scene.id)
+  if (published && grid.contains(published)) return published
   const link = document.createElement('a')
   link.id = scene.id
   const tiled = Number.isInteger(scene.tile)

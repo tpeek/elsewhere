@@ -1,0 +1,35 @@
+import { test, expect } from '@playwright/test'
+import { scenes } from '../../public/scenes/catalog.js'
+
+const site = 'https://tpeek.github.io/elsewhere/'
+const urls = scenes.map(({ id }) => site + 'view.html?scene=' + id)
+
+test('the sitemap lists only published scenes and the gallery', async ({ request }) => {
+  const response = await request.get('/sitemap.xml')
+  expect(response.ok()).toBe(true)
+  const locations = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+  expect(locations.sort()).toEqual([site, ...urls].sort())
+})
+
+test('published cards work without the gallery script', async ({ page }) => {
+  await page.route('**/gallery.js', (route) => route.abort())
+  await page.goto('/')
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', site)
+  const links = page.locator('.gallery a')
+  await expect(links).toHaveText(scenes.map((scene) => scene.title).sort())
+  for (const { id, title } of scenes) {
+    const link = page.getByRole('link', { name: title, exact: true })
+    await expect(link).toHaveAttribute('href', 'view.html?scene=' + id)
+    await expect(link.locator('img')).toHaveAttribute('src', 'stills/' + id + '.jpg')
+  }
+})
+
+test('canonical scene URLs omit search filters', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const { id, description } of scenes) {
+    const path = 'view.html?scene=' + id
+    await page.goto('/' + path + '&q=test&source=gallery')
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', site + path)
+    await expect(page.locator('meta[name=description]')).toHaveAttribute('content', description)
+  }
+})
