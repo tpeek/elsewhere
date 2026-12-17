@@ -1,3 +1,4 @@
+import { adaptiveResolution, postProcess } from './afterlight-effects.js'
 import { schedule } from './clock.js'
 const c = document.querySelector('#scene')
 const play = document.querySelector('.controls button')
@@ -6,6 +7,7 @@ paletteUI.setAttribute('aria-label', 'City color scheme')
 play.after(paletteUI)
 paletteUI.addEventListener('change', () => {
   paletteUI.blur()
+  post.reset()
   // Filter the composite so weather and atmospheric particles lose their tint too.
   c.classList.toggle('monochrome', palettes[paletteUI.selectedIndex] === monochrome)
   if (play.textContent === 'Play') gradeNow = palettes[Number(paletteUI.value)][1].slice()
@@ -682,7 +684,10 @@ function chunk(cx, cz) {
       }
     }
   registerRoofs(a)
-  return mesh(a)
+  const block = mesh(a)
+  block.x = X + S / 2
+  block.farZ = Z + S
+  return block
 }
 const sky = program(
   `#version 300 es
@@ -806,6 +811,8 @@ function drawWeather(vp, H) {
   gl.disable(gl.BLEND)
 }
 const traffic = mesh(new Array(10 * 40000).fill(0))
+const post = postProcess(gl, program, empty)
+const resolution = adaptiveResolution()
 let frameLast = 0
 function frame(now) {
   let dt = Math.max(0, Math.min(0.05, (now - frameLast) / 1000))
@@ -830,14 +837,36 @@ function frame(now) {
     y = flightY
   let e = [x, y, z],
     target = [x, y - 15, z + 110]
-  let ratio = Math.min(devicePixelRatio, 1.5),
-    W = Math.floor(innerWidth * ratio),
-    H = Math.floor(innerHeight * ratio)
+  let cz = Math.floor(z / S)
+  for (let i = -4; i <= 4; i++)
+    for (let j = cz - 3; j <= cz + 7; j++) {
+      let key = i + ',' + j
+      if (!chunks.has(key)) chunks.set(key, chunk(i, j))
+    }
+  for (let [key, m] of chunks) {
+    let [i, j] = key.split(',').map(Number)
+    if (j < cz - 4 || j > cz + 8) {
+      gl.deleteBuffer(m.buf)
+      gl.deleteVertexArray(m.vao)
+      chunks.delete(key)
+      for (let bx = i * 3; bx < i * 3 + 3; bx++)
+        for (let bz = j * 3; bz < j * 3 + 3; bz++) roofBins.delete(bx + ',' + bz)
+      continue
+    }
+  }
+  const playing = play.textContent === 'Pause'
+  let ratio = Math.min(devicePixelRatio, 1.5) * resolution(playing),
+    W = Math.max(1, Math.floor(innerWidth * ratio)),
+    H = Math.max(1, Math.floor(innerHeight * ratio))
   if (c.width !== W || c.height !== H) {
     c.width = W
     c.height = H
   }
   reflectionSize(W, H)
+  // History lives on a stable pixel grid. Only jitter the rasterization matrix.
+  const stableVP = matrix(e, target, W / H)
+  const vpNow = stableVP.slice()
+  post.begin(W, H, vpNow)
   gl.activeTexture(gl.TEXTURE2)
   gl.bindTexture(gl.TEXTURE_2D, reflectionTex)
   gl.viewport(0, 0, W, H)
@@ -856,26 +885,9 @@ function frame(now) {
   gl.bindTexture(gl.TEXTURE_2D, adTex)
   gl.uniform1i(gl.getUniformLocation(prog, 'ads'), 0)
   gl.uniform1i(gl.getUniformLocation(prog, 'windows'), 1)
-  gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'vp'), false, matrix(e, target, W / H))
+
   gl.uniform3fv(gl.getUniformLocation(prog, 'eye'), e)
   gl.uniform1f(gl.getUniformLocation(prog, 'time'), t)
-  let cz = Math.floor(z / S)
-  for (let i = -4; i <= 4; i++)
-    for (let j = cz - 3; j <= cz + 7; j++) {
-      let key = i + ',' + j
-      if (!chunks.has(key)) chunks.set(key, chunk(i, j))
-    }
-  for (let [key, m] of chunks) {
-    let [i, j] = key.split(',').map(Number)
-    if (j < cz - 4 || j > cz + 8) {
-      gl.deleteBuffer(m.buf)
-      gl.deleteVertexArray(m.vao)
-      chunks.delete(key)
-      for (let bx = i * 3; bx < i * 3 + 3; bx++)
-        for (let bz = j * 3; bz < j * 3 + 3; bz++) roofBins.delete(bx + ',' + bz)
-      continue
-    }
-  }
   let a = []
   const wrap = (v, n) => ((v % n) + n) % n
   for (let i = 0; i < 210; i++) {
@@ -1029,13 +1041,19 @@ function frame(now) {
   gl.bindBuffer(gl.ARRAY_BUFFER, traffic.buf)
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(a))
   advanceWeather(dt)
-  const vpNow = matrix(e, target, W / H)
-  reflectionSize(W, H)
+
   gl.useProgram(prog)
   gl.uniform1f(gl.getUniformLocation(prog, 'wetness'), wetness)
   gl.uniform1f(gl.getUniformLocation(prog, 'snowCover'), snowCover)
   gl.uniform2f(gl.getUniformLocation(prog, 'resolution'), W, H)
   gl.uniform1i(gl.getUniformLocation(prog, 'reflection'), 2)
+  // Flight always faces +Z. Conservatively reject entire blocks outside the
+  // horizontal field of view, allowing for camera pitch and mirrored roofs.
+  const visible = []
+  for (const block of chunks.values()) {
+    const far = block.farZ - z + 100
+    if (far > 0 && Math.abs(block.x) < S / 2 + 10 + (far * 0.53 * W) / H) visible.push(block)
+  }
   if (wetness > 0.005) {
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D, adTex)
@@ -1048,14 +1066,14 @@ function frame(now) {
     gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'vp'), false, mirror)
     gl.uniform1f(gl.getUniformLocation(prog, 'reflectionPass'), 1)
     gl.cullFace(gl.FRONT)
-    for (const m of chunks.values()) {
+    for (const m of visible) {
       gl.bindVertexArray(m.vao)
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, m.count)
     }
     gl.bindVertexArray(traffic.vao)
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, a.length / 10)
     gl.cullFace(gl.BACK)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    post.resume()
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D, reflectionTex)
   }
@@ -1064,7 +1082,7 @@ function frame(now) {
   gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'vp'), false, vpNow)
   gl.clear(gl.DEPTH_BUFFER_BIT)
   gl.depthFunc(gl.LESS)
-  for (const m of chunks.values()) {
+  for (const m of visible) {
     gl.bindVertexArray(m.vao)
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, m.count)
   }
@@ -1073,7 +1091,7 @@ function frame(now) {
   gl.depthFunc(gl.LESS)
   drawWeather(vpNow, H)
   gl.useProgram(atmos)
-  gl.uniformMatrix4fv(gl.getUniformLocation(atmos, 'vp'), false, matrix(e, target, W / H))
+  gl.uniformMatrix4fv(gl.getUniformLocation(atmos, 'vp'), false, vpNow)
   gl.uniform3fv(gl.getUniformLocation(atmos, 'eye'), e)
   gl.uniform1f(gl.getUniformLocation(atmos, 'time'), t)
   gl.bindVertexArray(empty)
@@ -1083,6 +1101,9 @@ function frame(now) {
   gl.drawArrays(gl.POINTS, 0, 3456)
   gl.depthMask(true)
   gl.disable(gl.BLEND)
+  post.end(stableVP)
+  // Accumulate a few samples without advancing simulation time for paused comparisons.
+  if (!playing && post.samples < 4) requestAnimationFrame(() => schedule(frame))
   schedule(frame)
 }
 schedule(frame)

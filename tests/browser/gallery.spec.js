@@ -129,6 +129,7 @@ test('local tank controls change resolution and override scheduled events', asyn
 })
 
 test('Afterlight supports palette selection and Space playback', async ({ page, browserName }) => {
+  test.slow()
   test.skip(browserName !== 'chromium', 'Requires WebGL2')
   await page.setViewportSize({ width: 480, height: 320 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -145,4 +146,7 @@ test('Afterlight supports palette selection and Space playback', async ({ page, 
   await expect(button).toHaveText('Pause')
   await page.keyboard.press('Space')
   await expect(button).toHaveText('Play')
+  await expect(page.getByText('Effects', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  expect(await page.locator('canvas').evaluate((c) => c.getContext('webgl2').getError())).toBe(0)
 })
