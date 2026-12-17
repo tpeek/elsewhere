@@ -33,3 +33,16 @@ test('canonical scene URLs omit search filters', async ({ page }) => {
     await expect(page.locator('meta[name=description]')).toHaveAttribute('content', description)
   }
 })
+
+test('the homepage footer links to projects and the Elsewhere repository', async ({ page }) => {
+  await page.goto('/')
+  const footer = page.getByRole('contentinfo')
+  await expect(footer.getByRole('link', { name: 'Other projects' })).toHaveAttribute(
+    'href',
+    'https://tylerpeek.com/projects/',
+  )
+  await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/tpeek/elsewhere',
+  )
+})
