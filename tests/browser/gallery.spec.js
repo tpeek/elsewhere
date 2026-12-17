@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { scenes } from '../../public/scenes/catalog.js'
 import { scenes as drafts } from '../../public/unfinished/catalog.js'
 const ids = [
+  'afterlight',
   'jellyfish',
   'codex-space-station-window',
   'antigravity-snowy-streetlamp',
@@ -19,7 +20,7 @@ test('production ignores draft requests and cycles only through finished scenes'
   })
   await page.goto(origin + '/?view=unfinished')
   await expect(page.getByRole('navigation')).toHaveCount(0)
-  await expect(page.locator('.gallery a')).toHaveCount(5)
+  await expect(page.locator('.gallery a')).toHaveCount(6)
   expect(await page.locator('.gallery a').evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(
     ids,
   )
@@ -33,9 +34,9 @@ test('production ignores draft requests and cycles only through finished scenes'
 test('search and switch versions, then return to the same gallery selection', async ({ page }) => {
   await page.goto('/')
   const links = page.locator('.gallery a:visible')
-  await expect(links).toHaveCount(5)
+  await expect(links).toHaveCount(6)
   await expect(page.getByRole('combobox')).toHaveCount(0)
-  await expect(links.first()).toHaveAccessibleName('Jellyfish')
+  await expect(links.first()).toHaveAccessibleName('Afterlight')
   await page.getByRole('link', { name: 'Unfinished' }).click()
   await expect(links).toHaveCount(39)
   await expect(page.locator('#codex-jellyfish-tank')).toBeVisible()
@@ -125,4 +126,22 @@ test('local tank controls change resolution and override scheduled events', asyn
   await expect(page.locator('.controls button')).toHaveText('Play')
   await page.getByText('Admin controls').click()
   await expect(shark).toBeHidden()
+})
+
+test('Afterlight supports palette selection and Space playback', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Requires WebGL2')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/view.html?scene=afterlight')
+  const button = page.getByRole('button')
+  await expect(button).toHaveText('Play')
+  const palette = page.getByLabel('City color scheme')
+  await palette.selectOption({ label: 'Black and White' })
+  await expect(page.locator('canvas')).toHaveCSS('filter', 'grayscale(1)')
+  await palette.selectOption({ label: 'Neon Noir' })
+  await expect(page.locator('canvas')).toHaveCSS('filter', 'none')
+  await expect(palette).toHaveValue('1')
+  await page.keyboard.press('Space')
+  await expect(button).toHaveText('Pause')
+  await page.keyboard.press('Space')
+  await expect(button).toHaveText('Play')
 })
