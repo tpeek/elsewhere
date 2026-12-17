@@ -1,5 +1,14 @@
 export const scenes = [
   {
+    id: 'afterlight',
+    subject: 'afterlight',
+    title: 'Afterlight',
+    description:
+      'Fly over a city at night as rain and snow pass through the glow of traffic and neon signs.',
+    source: 'WebGL',
+    load: () => import('./afterlight.js'),
+  },
+  {
     id: 'antigravity-infinite-fractal-zoom',
     subject: 'infinite-fractal-zoom',
     title: 'Zoom fractal',

@@ -1,6 +1,6 @@
 # Elsewhere
 
-A collection of ambient graphics. The finished collection includes Zoom fractal, Jellyfish, Snowy streetlamp, Orbit and Thunderstorm over a landscape.
+A collection of ambient graphics. The finished collection includes Afterlight, Zoom fractal, Jellyfish, Snowy streetlamp, Orbit and Thunderstorm over a landscape.
 
 On localhost, switch between **Finished** and **Unfinished**. The latter contains Dusk and 39 experiments. The public repository includes their source, but GitHub Pages excludes the entire `public/unfinished/` directory.
 
