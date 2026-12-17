@@ -11,7 +11,7 @@ document.title = title + ' · Elsewhere'
 if (!unfinished) {
   const canonical = document.createElement('link')
   canonical.rel = 'canonical'
-  canonical.href = 'https://tpeek.github.io/elsewhere/view.html?scene=' + scene.id
+  canonical.href = 'https://elsewhere.tylerpeek.com/view.html?scene=' + scene.id
   document.head.append(canonical)
   document.querySelector('meta[name="description"]').content = scene.description
 }

@@ -4,7 +4,7 @@ A collection of ambient graphics. The finished collection includes Afterlight, Z
 
 On localhost, switch between **Finished** and **Unfinished**. The latter contains Dusk and 39 experiments. The public repository includes their source, but GitHub Pages excludes the entire `public/unfinished/` directory.
 
-[View Elsewhere](https://tpeek.github.io/elsewhere/) · [Roadmap](ROADMAP.md) · [Accessibility plan](ACCESSIBILITY-PLAN.md) · [Security](SECURITY.md)
+[View Elsewhere](https://elsewhere.tylerpeek.com/) · [Roadmap](ROADMAP.md) · [Accessibility plan](ACCESSIBILITY-PLAN.md) · [Security](SECURITY.md)
 
 ## Development
 
@@ -55,13 +55,13 @@ Start experiments in `public/unfinished/` and register them in its catalog. Use 
 
 ## GitHub Pages
 
-Changes to `public/` or the Pages workflow on `main` publish automatically. To republish the current site, run **Publish Elsewhere** on `main` in GitHub Actions. Use relative paths for assets so they load under `/elsewhere/`.
+Changes to `public/` or the Pages workflow on `main` publish automatically. To republish the current site, run **Publish Elsewhere** on `main` in GitHub Actions. Set the Pages custom domain to `elsewhere.tylerpeek.com` and point its DNS CNAME to `tpeek.github.io`. Keep asset paths relative.
 
 ### Google Search Console
 
-Use the `https://tpeek.github.io/elsewhere/` property in [Search Console](https://search.google.com/search-console/).
+Use the `https://elsewhere.tylerpeek.com/` property in [Search Console](https://search.google.com/search-console/).
 Keep the `google-site-verification` tag in `public/index.html` when editing the homepage.
-In **Sitemaps**, check that Google processed the [live sitemap](https://tpeek.github.io/elsewhere/sitemap.xml)
+In **Sitemaps**, check that Google processed the [live sitemap](https://elsewhere.tylerpeek.com/sitemap.xml)
 and compare discovered pages with the deployed URLs. Inspect the full `view.html?scene=` URL when checking a new scene.
 
 ## Traffic

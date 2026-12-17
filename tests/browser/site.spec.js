@@ -16,7 +16,7 @@ for (const path of pages) {
       'content',
       /width=device-width/,
     )
-    const card = 'https://tpeek.github.io/elsewhere/elsewhere.jpg'
+    const card = 'https://elsewhere.tylerpeek.com/elsewhere.jpg'
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', card)
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', card)
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
