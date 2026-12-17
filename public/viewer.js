@@ -31,13 +31,50 @@ const link = (id, item) => {
   a.href = '?scene=' + item.id + (filters ? '&' + filters : '')
   a.hidden = false
 }
-link('next', scenes[(scenes.indexOf(scene) + 1) % scenes.length])
+const current = scenes.indexOf(scene)
+link('previous', scenes[(current + scenes.length - 1) % scenes.length])
+link('next', scenes[(current + 1) % scenes.length])
 link(
   'alternate',
   scenes.find((item) => item.subject === scene.subject && item !== scene),
 )
 if (scene.id === 'codex-space-station-window') document.querySelector('details').hidden = false
-const play = document.querySelector('button')
+const play = document.querySelector('#play')
+const fullscreen = document.querySelector('#fullscreen')
+if (document.fullscreenEnabled) {
+  const error = 'Fullscreen is unavailable in this browser window.'
+  function syncFullscreen() {
+    fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
+    fullscreen.title = fullscreen.textContent + ' (F)'
+    if (message.textContent === error) message.textContent = ''
+  }
+  syncFullscreen()
+  fullscreen.hidden = false
+  document.addEventListener('fullscreenchange', syncFullscreen)
+  fullscreen.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      // Preserve scene warnings such as the lightning notice.
+      if (!message.textContent) message.textContent = error
+    }
+  })
+  window.addEventListener('keydown', (event) => {
+    if (
+      event.key.toLowerCase() !== 'f' ||
+      event.repeat ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.defaultPrevented
+    )
+      return
+    if (event.target.closest?.('input, select, textarea, [contenteditable]')) return
+    fullscreen.click()
+  })
+}
+
 const storm = scene.subject === 'thunderstorm'
 connect(play, storm)
 if (storm) {
