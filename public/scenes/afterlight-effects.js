@@ -61,7 +61,7 @@ vec3 cityLight(vec3 p){
  if(!spill)return vec3(0.);
  vec3 uv=(p-vec3(-128.,0.,fieldStart))/vec3(256.,256.,768.);
  float edge=max(abs(uv.x-.5),abs(uv.z-.5));
- return texture(irradiance,uv).rgb*(1.-smoothstep(.39,.5,edge))*(1.-smoothstep(.85,1.,uv.y));
+ return .75 * texture(irradiance,uv).rgb*(1.-smoothstep(.39,.5,edge))*(1.-smoothstep(.85,1.,uv.y));
 }`
 
 const vertex = `#version 300 es
