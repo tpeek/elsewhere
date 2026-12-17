@@ -35,7 +35,7 @@ for (const path of [...pages, '/view.html?scene=afterlight', '/?view=unfinished'
     })
   }
   test(path + ' text scaling and forced colors', async ({ page }) => {
-    await page.emulateMedia({ forcedColors: 'active' })
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
     await page.goto(path)
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%'

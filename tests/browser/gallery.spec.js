@@ -130,6 +130,7 @@ test('local tank controls change resolution and override scheduled events', asyn
 
 test('Afterlight supports palette selection and Space playback', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Requires WebGL2')
+  await page.setViewportSize({ width: 480, height: 320 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/view.html?scene=afterlight')
   const button = page.getByRole('button')
