@@ -57,6 +57,13 @@ Start experiments in `public/unfinished/` and register them in its catalog. Use 
 
 Changes to `public/` or the Pages workflow on `main` publish automatically. To republish the current site, run **Publish Elsewhere** on `main` in GitHub Actions. Use relative paths for assets so they load under `/elsewhere/`.
 
+### Google Search Console
+
+Use the `https://tpeek.github.io/elsewhere/` property in [Search Console](https://search.google.com/search-console/).
+Keep the `google-site-verification` tag in `public/index.html` when editing the homepage.
+In **Sitemaps**, check that Google processed the [live sitemap](https://tpeek.github.io/elsewhere/sitemap.xml)
+and compare discovered pages with the deployed URLs. Inspect the full `view.html?scene=` URL when checking a new scene.
+
 ## Traffic
 
 Only top-level visits on the published GitHub Pages site send a low-priority image request to [GoatCounter](https://tpeek-elsewhere.goatcounter.com/). The counter uses a fixed page or catalog path and a random cache buster. It omits query strings and referrers and skips local previews, embedded pages, Do Not Track and Global Privacy Control.
