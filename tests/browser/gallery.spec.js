@@ -95,7 +95,7 @@ test('all catalog entries load and draw without script or asset errors', async (
   })
   for (const item of [...scenes, ...drafts]) {
     await page.goto('/view.html?scene=' + item.id)
-    await expect(page.locator('.controls button'), item.id).toHaveAccessibleName('Play')
+    await expect(page.locator('.controls button').first(), item.id).toHaveAccessibleName('Play')
     await expect(page.locator('canvas')).toHaveAttribute('aria-label', item.description)
     await expect.poll(() => page.locator('canvas').evaluate((el) => el.width)).toBeGreaterThan(300)
     if (item.id === 'codex-space-station-window')
@@ -134,7 +134,7 @@ test('Afterlight supports palette selection and Space playback', async ({ page, 
   await page.setViewportSize({ width: 480, height: 320 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/view.html?scene=afterlight')
-  const button = page.getByRole('button')
+  const button = page.getByRole('button', { name: /^(Play|Pause)$/ })
   await expect(button).toHaveText('Play')
   const palette = page.getByLabel('City color scheme')
   await palette.selectOption({ label: 'Black and White' })
@@ -149,4 +149,26 @@ test('Afterlight supports palette selection and Space playback', async ({ page, 
   await expect(page.getByText('Effects', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('checkbox')).toHaveCount(0)
   expect(await page.locator('canvas').evaluate((c) => c.getContext('webgl2').getError())).toBe(0)
+})
+
+test('Afterlight toggles fullscreen without changing the paused scene', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Requires WebGL2 and fullscreen')
+  test.slow()
+  await page.setViewportSize({ width: 480, height: 320 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/view.html?scene=afterlight')
+  const toggle = page.getByRole('button', { name: 'Fullscreen', exact: true })
+  await toggle.click()
+  await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible()
+  expect(await page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(
+    true,
+  )
+  await expect(page.getByLabel('City color scheme')).toBeVisible()
+  await page.keyboard.press('f')
+  await expect(toggle).toBeVisible()
+  expect(await page.evaluate(() => document.fullscreenElement === null)).toBe(true)
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
 })

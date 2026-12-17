@@ -13,6 +13,30 @@ paletteUI.addEventListener('change', () => {
   if (play.textContent === 'Play') gradeNow = palettes[Number(paletteUI.value)][1].slice()
   schedule(frame)
 })
+// Keep the controls and palette available over the canvas in fullscreen.
+const fullscreen = document.createElement('button')
+if (document.fullscreenEnabled) {
+  fullscreen.type = 'button'
+  fullscreen.setAttribute('aria-keyshortcuts', 'f')
+  const sync = () => {
+    fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
+    fullscreen.title = fullscreen.textContent + ' (F)'
+  }
+  sync()
+  document.addEventListener('fullscreenchange', sync)
+  fullscreen.addEventListener('click', async () => {
+    const message = document.querySelector('#message')
+    message.textContent = ''
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      message.textContent = 'Fullscreen is unavailable in this browser window.'
+    }
+  })
+  paletteUI.after(fullscreen)
+}
+
 const keys = new Set()
 let flightZ = 0,
   flightY = 75,
@@ -33,7 +57,12 @@ const controls = [
   'Space',
 ]
 window.addEventListener('keydown', (e) => {
-  if (e.target === paletteUI || !controls.includes(e.code)) return
+  if (e.target === paletteUI || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key.toLowerCase() === 'f' && fullscreen.isConnected) {
+    if (!e.repeat) fullscreen.click()
+    return
+  }
+  if (!controls.includes(e.code) || (e.target === fullscreen && e.code === 'Space')) return
   e.preventDefault()
   if (e.code === 'Space') {
     if (!e.repeat) play.click()
