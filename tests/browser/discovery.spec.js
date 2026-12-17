@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { scenes } from '../../public/scenes/catalog.js'
 
-const site = 'https://tpeek.github.io/elsewhere/'
+const site = 'https://elsewhere.tylerpeek.com/'
 const urls = scenes.map(({ id }) => site + 'view.html?scene=' + id)
 
 test('the sitemap lists only published scenes and the gallery', async ({ request }) => {

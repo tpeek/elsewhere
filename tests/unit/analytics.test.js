@@ -9,7 +9,7 @@ test('production visits use only the gallery or scene path and respect privacy p
   window.top = window
   const context = {
     window,
-    location: new URL('https://tpeek.github.io/elsewhere/view.html?search=private'),
+    location: new URL('https://elsewhere.tylerpeek.com/view.html?search=private'),
     navigator: {},
     URLSearchParams,
     Image: class {

@@ -1,8 +1,7 @@
 // Only callers with a catalog entry supply a scene ID. Never forward the URL or filters.
 export function countView(sceneId) {
   if (
-    location.origin !== 'https://tpeek.github.io' ||
-    !location.pathname.startsWith('/elsewhere/') ||
+    location.origin !== 'https://elsewhere.tylerpeek.com' ||
     window !== window.top ||
     navigator.globalPrivacyControl ||
     navigator.doNotTrack === '1'
