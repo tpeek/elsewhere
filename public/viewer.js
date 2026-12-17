@@ -8,6 +8,13 @@ countView(scene.id)
 const message = document.querySelector('#message')
 const title = scene.title
 document.title = title + ' · Elsewhere'
+if (!unfinished) {
+  const canonical = document.createElement('link')
+  canonical.rel = 'canonical'
+  canonical.href = 'https://tpeek.github.io/elsewhere/view.html?scene=' + scene.id
+  document.head.append(canonical)
+  document.querySelector('meta[name="description"]').content = scene.description
+}
 document.querySelector('h1').textContent = title
 document.querySelector('canvas').setAttribute('aria-label', scene.description)
 params.delete('scene')

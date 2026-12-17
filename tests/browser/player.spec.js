@@ -24,8 +24,15 @@ test('keyboard playback respects changes to reduced motion', async ({ page, brow
 test('static fallback', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false })
   await page.goto('/')
-  await expect(page.getByRole('img')).toHaveCount(5)
-  await expect(page.getByRole('img', { name: 'Jellyfish' })).toBeVisible()
+  // Adjacent captions name the links. The thumbnails are decorative.
+  const cards = page.locator('.gallery').getByRole('link')
+  await expect(cards).toHaveCount(5)
+  await expect(page.getByRole('link', { name: 'Jellyfish' })).toBeVisible()
+  await expect(cards.locator('img')).toHaveCount(5)
+  for (const image of await cards.locator('img').all()) {
+    await expect(image).toBeVisible()
+    await expect.poll(() => image.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0)
+  }
   await expect(page.getByRole('navigation')).toHaveCount(0)
   await page.close()
 })
