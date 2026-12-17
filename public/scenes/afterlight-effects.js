@@ -1,69 +1,3 @@
-// A small volume follows the flight path. Bake each billboard's light into
-// nearby cells so a visible surface costs one trilinear lookup, even in rain.
-export function lightField(gl, campaigns) {
-  const colors = campaigns.map(([, , , ink]) =>
-    [1, 3, 5].map((i) => (parseInt(ink.slice(i, i + 2), 16) / 255) ** 2),
-  )
-  const texture = gl.createTexture()
-  const grid = new Uint8Array(32 * 32 * 96 * 4)
-  gl.activeTexture(gl.TEXTURE7)
-  gl.bindTexture(gl.TEXTURE_3D, texture)
-  gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, 32, 32, 96)
-  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-  for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R])
-    gl.texParameteri(gl.TEXTURE_3D, axis, gl.CLAMP_TO_EDGE)
-  let start
-  return (chunks, z, enabled, programs) => {
-    const base = Math.floor(z / 128) * 128 - 128
-    if (enabled && start !== base) {
-      start = base
-      grid.fill(0)
-      for (const chunk of chunks.values()) {
-        for (const [x, y, depth, index] of chunk.signs) {
-          const cx = (x + 128) / 8 - 0.5,
-            cy = y / 8 - 0.5,
-            cz = (depth - base) / 8 - 0.5
-          if (cx < -5 || cx > 36 || cz < -5 || cz > 100) continue
-          const color = colors[index]
-          for (let k = Math.max(0, Math.ceil(cz - 5)); k <= Math.min(95, cz + 5); k++)
-            for (let j = Math.max(0, Math.ceil(cy - 5)); j <= Math.min(31, cy + 5); j++)
-              for (let i = Math.max(0, Math.ceil(cx - 5)); i <= Math.min(31, cx + 5); i++) {
-                const d = (i - cx) ** 2 + (j - cy) ** 2 + (k - cz) ** 2
-                if (d >= 25) continue
-                const energy = (180 * (1 - d / 25) ** 2) / (1 + d * 0.32)
-                const offset = 4 * (i + 32 * (j + 32 * k))
-                for (let channel = 0; channel < 3; channel++)
-                  grid[offset + channel] = Math.min(
-                    255,
-                    grid[offset + channel] + Math.round(energy * color[channel]),
-                  )
-              }
-        }
-      }
-      gl.activeTexture(gl.TEXTURE7)
-      gl.bindTexture(gl.TEXTURE_3D, texture)
-      gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, 32, 32, 96, gl.RGBA, gl.UNSIGNED_BYTE, grid)
-    }
-    for (const p of programs) {
-      gl.useProgram(p)
-      gl.uniform1i(gl.getUniformLocation(p, 'irradiance'), 7)
-      gl.uniform1f(gl.getUniformLocation(p, 'fieldStart'), base)
-      gl.uniform1i(gl.getUniformLocation(p, 'spill'), enabled)
-    }
-  }
-}
-
-export const lighting = `
-uniform highp sampler3D irradiance;
-uniform float fieldStart;
-uniform bool spill;
-vec3 cityLight(vec3 p){
- if(!spill)return vec3(0.);
- vec3 uv=(p-vec3(-128.,0.,fieldStart))/vec3(256.,256.,768.);
- float edge=max(abs(uv.x-.5),abs(uv.z-.5));
- return .75 * texture(irradiance,uv).rgb*(1.-smoothstep(.39,.5,edge))*(1.-smoothstep(.85,1.,uv.y));
-}`
-
 const vertex = `#version 300 es
 out vec2 uv;
 uniform mat4 currentVP,previousVP;
@@ -115,15 +49,12 @@ void main(){
 }`
 const finish = `
 uniform sampler2D glow;
-uniform bool cinematic;
 void main(){
  vec3 color=texture(source,uv).rgb;
- if(cinematic){
  vec3 lit=color+texture(glow,uv).rgb*.85;
  // Soft highlight roll-off and gentle lens falloff.
  color=lit*(1.08+.16*lit)/(1.+.28*lit);
  color*=1.-.24*dot(uv-.5,uv-.5);
- }
  result=vec4(color,1.);
 }`
 
@@ -172,7 +103,7 @@ export function postProcess(gl, program, empty) {
     samples = 0
     previous = null
   }
-  function begin(w, h, vp, taa) {
+  function begin(w, h, vp) {
     if (width !== w || height !== h) {
       width = w
       height = h
@@ -189,22 +120,20 @@ export function postProcess(gl, program, empty) {
       })
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene)
-    if (taa) {
-      const offsets = [
-        [0, 0],
-        [-0.32, 0.12],
-        [0.2, -0.35],
-        [0.12, 0.23],
-        [-0.15, 0.28],
-        [-0.375, -0.28],
-        [0.15, -0.39],
-        [0.375, 0.39],
-      ]
-      const [dx, dy] = offsets[samples % 8]
-      for (let i = 0; i < 16; i += 4) {
-        vp[i] += ((2 * dx) / w) * vp[i + 3]
-        vp[i + 1] += ((2 * dy) / h) * vp[i + 3]
-      }
+    const offsets = [
+      [0, 0],
+      [-0.32, 0.12],
+      [0.2, -0.35],
+      [0.12, 0.23],
+      [-0.15, 0.28],
+      [-0.375, -0.28],
+      [0.15, -0.39],
+      [0.375, 0.39],
+    ]
+    const [dx, dy] = offsets[samples % 8]
+    for (let i = 0; i < 16; i += 4) {
+      vp[i] += ((2 * dx) / w) * vp[i + 3]
+      vp[i + 1] += ((2 * dy) / h) * vp[i + 3]
     }
   }
   function bind(p, name, tex, unit) {
@@ -218,40 +147,31 @@ export function postProcess(gl, program, empty) {
     bind(p, 'source', input, 3)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
-  function end(vp, taa, bloom) {
+  function end(vp) {
     gl.disable(gl.DEPTH_TEST)
     gl.disable(gl.CULL_FACE)
     gl.bindVertexArray(empty)
-    let input = color
-    if (taa) {
-      gl.useProgram(temporal)
-      bind(temporal, 'depthMap', depth, 4)
-      bind(temporal, 'history', targets[1 - index].tex, 5)
-      gl.uniformMatrix4fv(gl.getUniformLocation(temporal, 'previousVP'), false, previous ?? vp)
-      gl.uniformMatrix4fv(gl.getUniformLocation(temporal, 'currentVP'), false, vp)
-      gl.uniform1f(
-        gl.getUniformLocation(temporal, 'weight'),
-        Math.min(0.84, samples / (samples + 1)),
-      )
-      draw(temporal, targets[index], input)
-      input = targets[index].tex
-      index = 1 - index
-      previous = vp
-      samples++
-    }
-    if (bloom) {
-      gl.useProgram(gaussian)
-      const axis = gl.getUniformLocation(gaussian, 'axis')
-      const extract = gl.getUniformLocation(gaussian, 'extract')
-      gl.uniform1i(extract, 1)
-      gl.uniform2f(axis, 1 / targets[2].w, 0)
-      draw(gaussian, targets[2], input)
-      gl.uniform1i(extract, 0)
-      gl.uniform2f(axis, 0, 1 / targets[2].h)
-      draw(gaussian, targets[3], targets[2].tex)
-    }
+    gl.useProgram(temporal)
+    bind(temporal, 'depthMap', depth, 4)
+    bind(temporal, 'history', targets[1 - index].tex, 5)
+    gl.uniformMatrix4fv(gl.getUniformLocation(temporal, 'previousVP'), false, previous ?? vp)
+    gl.uniformMatrix4fv(gl.getUniformLocation(temporal, 'currentVP'), false, vp)
+    gl.uniform1f(gl.getUniformLocation(temporal, 'weight'), Math.min(0.84, samples / (samples + 1)))
+    draw(temporal, targets[index], color)
+    const input = targets[index].tex
+    index = 1 - index
+    previous = vp
+    samples++
+    gl.useProgram(gaussian)
+    const axis = gl.getUniformLocation(gaussian, 'axis')
+    const extract = gl.getUniformLocation(gaussian, 'extract')
+    gl.uniform1i(extract, 1)
+    gl.uniform2f(axis, 1 / targets[2].w, 0)
+    draw(gaussian, targets[2], input)
+    gl.uniform1i(extract, 0)
+    gl.uniform2f(axis, 0, 1 / targets[2].h)
+    draw(gaussian, targets[3], targets[2].tex)
     gl.useProgram(output)
-    gl.uniform1i(gl.getUniformLocation(output, 'cinematic'), bloom)
     bind(output, 'glow', targets[3].tex, 4)
     draw(output, null, input)
   }
@@ -268,41 +188,14 @@ export function postProcess(gl, program, empty) {
   }
 }
 
-export function effectControls(refresh) {
-  const panel = document.createElement('details')
-  panel.className = 'afterlight-effects'
-  panel.innerHTML = `<summary>Effects</summary>
- <label><input type="checkbox" checked name="enabled"> Enable effects</label>
- <fieldset aria-label="Rendering effects">
- <label><input type="checkbox" checked name="taa"> Temporal antialiasing</label>
- <label><input type="checkbox" checked name="adaptive"> Adaptive resolution</label>
- <label><input type="checkbox" checked name="spill"> Environmental light spill</label>
- <label><input type="checkbox" checked name="bloom"> Bloom and cinematic color</label>
- </fieldset>
- <small></small>`
-  document.querySelector('main').append(panel)
-  const inputs = Object.fromEntries([...panel.querySelectorAll('input')].map((el) => [el.name, el]))
-  const status = panel.querySelector('small')
-  const settings = {}
+export function adaptiveResolution() {
   let scale = 1,
     frames = 0,
     start = 0,
-    fast = 0,
-    fps = 0
+    fast = 0
   function restart() {
-    frames = start = fast = fps = 0
+    frames = start = fast = 0
   }
-  function sync() {
-    const enabled = inputs.enabled.checked
-    panel.querySelector('fieldset').disabled = !enabled
-    for (const [name, input] of Object.entries(inputs)) settings[name] = enabled && input.checked
-    restart()
-  }
-  sync()
-  panel.addEventListener('change', () => {
-    sync()
-    refresh()
-  })
   document.addEventListener('visibilitychange', restart)
   function resolution(playing) {
     const now = performance.now()
@@ -312,28 +205,19 @@ export function effectControls(refresh) {
       frames++
       const elapsed = now - start
       if (elapsed >= 1000) {
-        fps = Math.round((frames * 1000) / elapsed)
-        if (settings.adaptive) {
-          // Hysteresis prevents oscillation when close to the display refresh rate.
-          fast = fps >= 58 ? fast + 1 : 0
-          if (fps < 50) scale = Math.max(0.55, scale - 0.1)
-          else if (fast >= 3) {
-            scale = Math.min(1, scale + 0.05)
-            fast = 0
-          }
+        const fps = Math.round((frames * 1000) / elapsed)
+        // Hysteresis prevents oscillation when close to the display refresh rate.
+        fast = fps >= 58 ? fast + 1 : 0
+        if (fps < 50) scale = Math.max(0.55, scale - 0.1)
+        else if (fast >= 3) {
+          scale = Math.min(1, scale + 0.05)
+          fast = 0
         }
         start = now
         frames = 0
       }
     }
-    const factor = settings.adaptive ? scale : 1
-    const text =
-      (playing ? (fps ? fps + ' fps' : 'Measuring…') : 'Paused') +
-      ' · ' +
-      Math.round(factor * 100) +
-      '% resolution'
-    if (status.textContent !== text) status.textContent = text
-    return factor
+    return scale
   }
-  return { settings, resolution }
+  return resolution
 }

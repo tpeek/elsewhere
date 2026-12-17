@@ -1,4 +1,4 @@
-import { effectControls, postProcess, lighting, lightField } from './afterlight-effects.js'
+import { adaptiveResolution, postProcess } from './afterlight-effects.js'
 import { schedule } from './clock.js'
 const c = document.querySelector('#scene')
 const play = document.querySelector('.controls button')
@@ -33,12 +33,7 @@ const controls = [
   'Space',
 ]
 window.addEventListener('keydown', (e) => {
-  if (
-    e.target.closest?.('.afterlight-effects') ||
-    e.target === paletteUI ||
-    !controls.includes(e.code)
-  )
-    return
+  if (e.target === paletteUI || !controls.includes(e.code)) return
   e.preventDefault()
   if (e.code === 'Space') {
     if (!e.repeat) play.click()
@@ -139,9 +134,7 @@ if (!gl) throw Error('WebGL2 required')
 const vs = `#version 300 es
 precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 pos;layout(location=3)in vec3 scale;layout(location=4)in vec4 mat;uniform mat4 vp;uniform vec3 eye;out vec3 w,N,local;flat out vec4 m;flat out vec3 sz;flat out vec3 origin;void main(){w=p*scale+pos;N=n;local=p*scale;m=mat;sz=scale;origin=pos;gl_Position=vp*vec4(w,1.);}`
 const fs = `#version 300 es
-precision highp float;
-${lighting}
-in vec3 w,N,local;flat in vec4 m;flat in vec3 sz;flat in vec3 origin;uniform vec3 eye;uniform float time;uniform sampler2D ads;uniform sampler2D windows;uniform sampler2D reflection;uniform vec2 resolution;uniform float wetness,snowCover,reflectionPass;uniform mat3 paletteGrade;out vec4 outc;
+precision highp float;in vec3 w,N,local;flat in vec4 m;flat in vec3 sz;flat in vec3 origin;uniform vec3 eye;uniform float time;uniform sampler2D ads;uniform sampler2D windows;uniform sampler2D reflection;uniform vec2 resolution;uniform float wetness,snowCover,reflectionPass;uniform mat3 paletteGrade;out vec4 outc;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}vec3 fog(vec3 col){float d=length(w-eye);float f=1.-exp(-d*(.0015));return mix(col,vec3(.075,.115,.18),f);}void main(){if(reflectionPass>.5 && w.y<.55)discard;vec3 col=m.rgb*(.55+.32*max(0.,dot(N,normalize(vec3(-.4,.8,.3)))));float kind=m.a; if(kind>=100.){float u=abs(N.x)>.5?local.z/sz.z:local.x/sz.x;if(N.x>0.5||N.z<-.5)u=-u;vec2 uv=vec2(u+.5,.5-local.y/sz.y);float idx=floor(kind-100.+.1);vec2 tile=vec2(mod(idx,8.),floor(idx/8.));if(abs(N.y)>.5)col=vec3(.025);else{col=texture(ads,(tile+clamp(uv,vec2(.003,.005),vec2(.997,.995)))/8.).rgb*1.35;col*=.94+.06*sin(uv.y*650.+time*2.);col+=vec3(.12,.19,.24)*exp(-pow((uv.y-fract(time*.13+idx*.17))*35.,2.));}}else if(kind>17.5 && kind<19.){col=m.rgb*(.5+1.4*pow(abs(sin(local.y*2.-time*2.+local.x*.3)),8.));}else if(kind>16.5 && kind<19.){col=m.rgb*(.65+.35*sin(time*2.+local.y));}else if(kind>15.5 && kind<19.){col=m.rgb*(.4+.6*max(N.y,0.));}else if(kind<.5 || (kind>=19. && kind<=20.)){if(abs(N.y)<.5){vec2 uv=vec2(abs(N.x)>.5?local.z:local.x,local.y)+vec2(abs(N.x)>.5?sz.z:sz.x,sz.y)*.5;float seed=hash(floor(origin.xz*.1));vec2 pitch=vec2(2.6+seed*2.3,3.4+seed*.8);vec2 tc=(uv/pitch+vec2(floor(seed*31.),floor(hash(origin.xz+17.)*31.)))/32.;vec4 win=texture(windows,tc);col=col*(.65+.35*win.a)+win.rgb;col*=.7+.3*smoothstep(0.,8.,local.y+sz.y*.5);
 // Broad, static facade lighting. No separate geometry or hard thresholds.
 float styleSeed=hash(floor(origin.xz*.1)+vec2(91.,37.));
@@ -164,8 +157,7 @@ else if(style<6.){glow=tint*(left+right)*(.10+.95*pow(v,2.2));}
 else if(style<8.){glow=(cool*left+warm*right)*.66;}
 col+=glow*visibility*heightMask;
 
-}else col*=.7;}else if(kind<1.5){col=m.rgb*2.8;}else if(kind<2.5){vec2 q=w.xz;float grain=hash(floor(q*5.));col=m.rgb*(.65+.35*grain);float lane=abs(mod(q.x+40.,80.)-40.);float cross=abs(mod(q.y+40.,80.)-40.);float line=step(lane,.15)*step(.5,fract(q.y*.12))+step(cross,.15)*step(.5,fract(q.x*.12));col+=line*vec3(.16,.12,.065);float streak=pow(hash(vec2(floor(q.x*.7),floor(q.y*.055))),12.);col+=streak*vec3(.12,.22,.29)*(.3+.7*grain);}else if(kind<3.5){vec2 uv=vec2(abs(N.x)>.5?local.z:local.x,local.y);vec2 f=fract(uv*vec2(.4,1.4));float bar=step(.13,f.x)*step(f.x,.84)*step(.2,f.y)*step(f.y,.8);col=m.rgb*(.2+bar*(1.5+.4*sin(time*.7+floor(uv.y))));}else if(kind<4.5){col=m.rgb*(.55+.45*max(N.y,0.));}else if(kind>13.5){col=m.rgb*(.2+2.8*smoothstep(.72,.92,sin(time*2.4+w.x*.11+w.z*.07)));}else{float u=abs(N.x)>.5?local.z/sz.z:local.x/sz.x; if(N.x>0.5||N.z<-.5)u=-u;vec2 uv=vec2(u+.5,.5-local.y/sz.y);float idx=floor(kind-5.+.1);if(abs(N.y)>.5)col=vec3(.025);else{col=texture(ads,vec2(clamp(uv.x,.002,.998),(idx+clamp(uv.y,.004,.996))/8.)).rgb*1.35;col*=.94+.06*sin(uv.y*650.+time*2.);col+=vec3(.12,.19,.24)*exp(-pow((uv.y-fract(time*.13+idx*.17))*35.,2.));}}if(reflectionPass<.5 && N.y>.5){float ground=1.-smoothstep(.1,1.,w.y);float snowMask=snowCover*(ground>.5?.72:1.);if(kind>=100.||kind==1.||kind==14.)snowMask=0.;float coveragePatch=smoothstep(.05,.85,hash(floor(w.xz*.35)));col=mix(col,vec3(.66,.75,.84)*(.85+.15*coveragePatch),snowMask*(.75+.25*coveragePatch));if(ground>.5){vec2 uv=gl_FragCoord.xy/resolution;vec2 ripple=vec2(sin(w.z*2.+time*4.),cos(w.x*2.-time*3.))*.0018*wetness;vec3 refl=texture(reflection,clamp(uv+ripple,vec2(.001),vec2(.999))).rgb;float fresnel=pow(1.-max(0.,normalize(eye-w).y),2.);float puddle=.35+.65*smoothstep(.15,.8,coveragePatch);col=mix(col*.8,refl,wetness*(1.-snowCover)*puddle*(.18+.62*fresnel));}}if(kind<5.) col+=cityLight(w)*(.54+.24*max(N.y,0.));
-vec3 finalCol=fog(col);if(reflectionPass<.5)finalCol=paletteGrade*finalCol;outc=vec4(finalCol,1.);}`
+}else col*=.7;}else if(kind<1.5){col=m.rgb*2.8;}else if(kind<2.5){vec2 q=w.xz;float grain=hash(floor(q*5.));col=m.rgb*(.65+.35*grain);float lane=abs(mod(q.x+40.,80.)-40.);float cross=abs(mod(q.y+40.,80.)-40.);float line=step(lane,.15)*step(.5,fract(q.y*.12))+step(cross,.15)*step(.5,fract(q.x*.12));col+=line*vec3(.16,.12,.065);float streak=pow(hash(vec2(floor(q.x*.7),floor(q.y*.055))),12.);col+=streak*vec3(.12,.22,.29)*(.3+.7*grain);}else if(kind<3.5){vec2 uv=vec2(abs(N.x)>.5?local.z:local.x,local.y);vec2 f=fract(uv*vec2(.4,1.4));float bar=step(.13,f.x)*step(f.x,.84)*step(.2,f.y)*step(f.y,.8);col=m.rgb*(.2+bar*(1.5+.4*sin(time*.7+floor(uv.y))));}else if(kind<4.5){col=m.rgb*(.55+.45*max(N.y,0.));}else if(kind>13.5){col=m.rgb*(.2+2.8*smoothstep(.72,.92,sin(time*2.4+w.x*.11+w.z*.07)));}else{float u=abs(N.x)>.5?local.z/sz.z:local.x/sz.x; if(N.x>0.5||N.z<-.5)u=-u;vec2 uv=vec2(u+.5,.5-local.y/sz.y);float idx=floor(kind-5.+.1);if(abs(N.y)>.5)col=vec3(.025);else{col=texture(ads,vec2(clamp(uv.x,.002,.998),(idx+clamp(uv.y,.004,.996))/8.)).rgb*1.35;col*=.94+.06*sin(uv.y*650.+time*2.);col+=vec3(.12,.19,.24)*exp(-pow((uv.y-fract(time*.13+idx*.17))*35.,2.));}}if(reflectionPass<.5 && N.y>.5){float ground=1.-smoothstep(.1,1.,w.y);float snowMask=snowCover*(ground>.5?.72:1.);if(kind>=100.||kind==1.||kind==14.)snowMask=0.;float coveragePatch=smoothstep(.05,.85,hash(floor(w.xz*.35)));col=mix(col,vec3(.66,.75,.84)*(.85+.15*coveragePatch),snowMask*(.75+.25*coveragePatch));if(ground>.5){vec2 uv=gl_FragCoord.xy/resolution;vec2 ripple=vec2(sin(w.z*2.+time*4.),cos(w.x*2.-time*3.))*.0018*wetness;vec3 refl=texture(reflection,clamp(uv+ripple,vec2(.001),vec2(.999))).rgb;float fresnel=pow(1.-max(0.,normalize(eye-w).y),2.);float puddle=.35+.65*smoothstep(.15,.8,coveragePatch);col=mix(col*.8,refl,wetness*(1.-snowCover)*puddle*(.18+.62*fresnel));}}vec3 finalCol=fog(col);if(reflectionPass<.5)finalCol=paletteGrade*finalCol;outc=vec4(finalCol,1.);}`
 function shader(t, s) {
   let a = gl.createShader(t)
   gl.shaderSource(a, s)
@@ -695,28 +687,13 @@ function chunk(cx, cz) {
   const block = mesh(a)
   block.x = X + S / 2
   block.farZ = Z + S
-  block.signs = []
-  for (let i = 0; i < a.length; i += 10) {
-    if (a[i + 9] >= 100) block.signs.push([a[i], a[i + 1], a[i + 2], a[i + 9] - 100])
-  }
   return block
 }
 const sky = program(
   `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`,
   `#version 300 es
-precision highp float;
-${lighting}
-uniform vec3 eye;
-uniform vec2 res;uniform mat3 paletteGrade;out vec4 c;float starHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 uv=gl_FragCoord.xy/res;float h=uv.y;vec3 col=mix(vec3(.13,.17,.24),vec3(.012,.024,.065),smoothstep(.15,1.,h));float cloud=sin(uv.x*17.+sin(uv.x*7.)*2.+h*18.)*sin(uv.x*8.-h*31.);col+=vec3(.025,.029,.043)*smoothstep(.1,.8,cloud)*smoothstep(.3,.8,h);vec2 grid=uv*vec2(res.x/res.y,1.)*145.;vec2 cell=floor(grid);float r=starHash(cell);vec2 center=vec2(.2+.6*starHash(cell+17.),.2+.6*starHash(cell+91.));float d=length(fract(grid)-center);float star=(1.-smoothstep(.025,.12,d))*step(.975,r)*smoothstep(.25,.85,h);col+=star*mix(vec3(.65,.78,1.),vec3(1.,.85,.68),starHash(cell+8.))*(.35+.65*starHash(cell+43.))*(1.-.55*smoothstep(.1,.8,cloud));if(spill){
- vec3 glow=vec3(0.);
- for(int i=1;i<=5;i++){
- float distanceZ=float(i)*56.;
- glow+=cityLight(eye+vec3((.5-uv.x)*res.x/res.y*distanceZ,32.-eye.y,distanceZ));
- }
- col+=glow*(.045+.075*smoothstep(.1,.8,cloud))*(1.-smoothstep(.5,1.,h));
-}
-c=vec4(paletteGrade*col,1.);}`,
+precision highp float;uniform vec2 res;uniform mat3 paletteGrade;out vec4 c;float starHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 uv=gl_FragCoord.xy/res;float h=uv.y;vec3 col=mix(vec3(.13,.17,.24),vec3(.012,.024,.065),smoothstep(.15,1.,h));float cloud=sin(uv.x*17.+sin(uv.x*7.)*2.+h*18.)*sin(uv.x*8.-h*31.);col+=vec3(.025,.029,.043)*smoothstep(.1,.8,cloud)*smoothstep(.3,.8,h);vec2 grid=uv*vec2(res.x/res.y,1.)*145.;vec2 cell=floor(grid);float r=starHash(cell);vec2 center=vec2(.2+.6*starHash(cell+17.),.2+.6*starHash(cell+91.));float d=length(fract(grid)-center);float star=(1.-smoothstep(.025,.12,d))*step(.975,r)*smoothstep(.25,.85,h);col+=star*mix(vec3(.65,.78,1.),vec3(1.,.85,.68),starHash(cell+8.))*(.35+.65*starHash(cell+43.))*(1.-.55*smoothstep(.1,.8,cloud));c=vec4(paletteGrade*col,1.);}`,
 )
 const empty = gl.createVertexArray()
 function norm(a) {
@@ -799,13 +776,9 @@ function reflectionSize(W, H) {
 }
 const weatherProg = program(
   `#version 300 es
-precision highp float;
-${lighting}
-uniform mat3 paletteGrade;
-out vec3 tint;
-layout(location=0)in vec3 p;layout(location=1)in float type;uniform mat4 vp;uniform float height;out float kind;void main(){kind=type;tint=spill?paletteGrade*(vec3(.72,.8,.92)+cityLight(p)*1.7):vec3(.83,.91,1.);gl_Position=vp*vec4(p,1.);gl_PointSize=clamp(height*(type>.5?.16:.09)/max(1.,gl_Position.w),1.,9.);}`,
+precision highp float;layout(location=0)in vec3 p;layout(location=1)in float type;uniform mat4 vp;uniform float height;out float kind;void main(){kind=type;gl_Position=vp*vec4(p,1.);gl_PointSize=clamp(height*(type>.5?.16:.09)/max(1.,gl_Position.w),1.,9.);}`,
   `#version 300 es
-precision highp float;in vec3 tint;in float kind;out vec4 c;void main(){float a=kind>.5?1.-smoothstep(.1,.5,length(gl_PointCoord-.5)):.28;c=vec4(tint,a*.8);}`,
+precision highp float;in float kind;out vec4 c;void main(){float a=kind>.5?1.-smoothstep(.1,.5,length(gl_PointCoord-.5)):.28;c=vec4(.83,.91,1.,a*.8);}`,
 )
 const weatherVAO = gl.createVertexArray(),
   weatherBuf = gl.createBuffer()
@@ -823,7 +796,6 @@ function drawWeather(vp, H) {
     else rain.push(p.x, p.y, p.z, 0, p.x + 0.08, p.y + 1.8, p.z, 0)
   }
   gl.useProgram(weatherProg)
-  applyPalette(weatherProg)
   gl.uniformMatrix4fv(gl.getUniformLocation(weatherProg, 'vp'), false, vp)
   gl.uniform1f(gl.getUniformLocation(weatherProg, 'height'), H)
   gl.bindVertexArray(weatherVAO)
@@ -840,11 +812,7 @@ function drawWeather(vp, H) {
 }
 const traffic = mesh(new Array(10 * 40000).fill(0))
 const post = postProcess(gl, program, empty)
-const light = lightField(gl, campaigns)
-const { settings, resolution } = effectControls(() => {
-  post.reset()
-  schedule(frame)
-})
+const resolution = adaptiveResolution()
 let frameLast = 0
 function frame(now) {
   let dt = Math.max(0, Math.min(0.05, (now - frameLast) / 1000))
@@ -886,9 +854,7 @@ function frame(now) {
       continue
     }
   }
-  light(chunks, z, settings.spill, [sky, prog, weatherProg])
   const playing = play.textContent === 'Pause'
-  const { taa, bloom } = settings
   let ratio = Math.min(devicePixelRatio, 1.5) * resolution(playing),
     W = Math.max(1, Math.floor(innerWidth * ratio)),
     H = Math.max(1, Math.floor(innerHeight * ratio))
@@ -900,14 +866,13 @@ function frame(now) {
   // History lives on a stable pixel grid. Only jitter the rasterization matrix.
   const stableVP = matrix(e, target, W / H)
   const vpNow = stableVP.slice()
-  if (taa || bloom) post.begin(W, H, vpNow, taa)
+  post.begin(W, H, vpNow)
   gl.activeTexture(gl.TEXTURE2)
   gl.bindTexture(gl.TEXTURE_2D, reflectionTex)
   gl.viewport(0, 0, W, H)
   gl.disable(gl.DEPTH_TEST)
   gl.useProgram(sky)
   applyPalette(sky)
-  gl.uniform3fv(gl.getUniformLocation(sky, 'eye'), e)
   gl.uniform2f(gl.getUniformLocation(sky, 'res'), W, H)
   gl.bindVertexArray(empty)
   gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -1108,8 +1073,7 @@ function frame(now) {
     gl.bindVertexArray(traffic.vao)
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, a.length / 10)
     gl.cullFace(gl.BACK)
-    if (taa || bloom) post.resume()
-    else gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    post.resume()
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D, reflectionTex)
   }
@@ -1137,9 +1101,9 @@ function frame(now) {
   gl.drawArrays(gl.POINTS, 0, 3456)
   gl.depthMask(true)
   gl.disable(gl.BLEND)
-  if (taa || bloom) post.end(stableVP, taa, bloom)
+  post.end(stableVP)
   // Accumulate a few samples without advancing simulation time for paused comparisons.
-  if (!playing && taa && post.samples < 4) requestAnimationFrame(() => schedule(frame))
+  if (!playing && post.samples < 4) requestAnimationFrame(() => schedule(frame))
   schedule(frame)
 }
 schedule(frame)

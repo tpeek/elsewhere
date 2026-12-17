@@ -146,33 +146,7 @@ test('Afterlight supports palette selection and Space playback', async ({ page, 
   await expect(button).toHaveText('Pause')
   await page.keyboard.press('Space')
   await expect(button).toHaveText('Play')
-})
-
-test('Afterlight keeps individual effects when comparing with the original', async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'Requires WebGL2')
-  test.slow()
-  await page.setViewportSize({ width: 640, height: 400 })
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/view.html?scene=afterlight')
-  await page.getByText('Effects', { exact: true }).click()
-  const master = page.getByLabel('Enable effects')
-  const switches = page.getByRole('group', { name: 'Rendering effects' }).getByRole('checkbox')
-  await expect(switches).toHaveCount(4)
-  for (const item of await switches.all()) {
-    await expect(item).toBeChecked()
-    await item.uncheck()
-  }
-  const spill = page.getByLabel('Environmental light spill')
-  await spill.check()
-  await master.uncheck()
-  await expect(spill).toBeDisabled()
-  await master.check()
-  await expect(spill).toBeChecked()
-  await expect(page.getByLabel('Temporal antialiasing')).not.toBeChecked()
-  await expect(page.getByText('Paused · 100% resolution')).toBeVisible()
-  await expect(page.getByRole('button')).toHaveText('Play')
+  await expect(page.getByText('Effects', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
   expect(await page.locator('canvas').evaluate((c) => c.getContext('webgl2').getError())).toBe(0)
 })
