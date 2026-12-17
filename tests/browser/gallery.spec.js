@@ -26,7 +26,7 @@ test('production ignores draft requests and cycles only through finished scenes'
   )
   await page.goto(origin + '/view.html?scene=codex-jellyfish-tank&view=unfinished')
   await expect(page.getByRole('heading')).toHaveText('Jellyfish')
-  await expect(page.locator('.controls button')).toBeVisible()
+  await expect(page.locator('#play')).toBeVisible()
   await expect(page.locator('.tank-admin')).toHaveCount(0)
   await expect(page.locator('#alternate')).toBeHidden()
   await expect(page.locator('#next')).toHaveAttribute('href', '?scene=codex-space-station-window')
@@ -59,7 +59,7 @@ test('reduced motion and manual playback in both collections', async ({ page }) 
   await page.setViewportSize({ width: 480, height: 320 })
   for (const id of ['codex-fireplace', 'antigravity-fireplace', 'jellyfish']) {
     await page.goto('/view.html?scene=' + id)
-    const button = page.locator('.controls button')
+    const button = page.locator('#play')
     await expect(button).toHaveAccessibleName('Play')
     const canvas = page.locator('canvas')
     const changed = () =>
@@ -95,7 +95,9 @@ test('all catalog entries load and draw without script or asset errors', async (
   })
   for (const item of [...scenes, ...drafts]) {
     await page.goto('/view.html?scene=' + item.id)
-    await expect(page.locator('.controls button'), item.id).toHaveAccessibleName('Play')
+    await expect(page.locator('#fullscreen'), item.id).toBeVisible()
+    await expect(page.locator('#previous'), item.id).toBeVisible()
+    await expect(page.locator('#play'), item.id).toHaveAccessibleName('Play')
     await expect(page.locator('canvas')).toHaveAttribute('aria-label', item.description)
     await expect.poll(() => page.locator('canvas').evaluate((el) => el.width)).toBeGreaterThan(300)
     if (item.id === 'codex-space-station-window')
@@ -123,7 +125,7 @@ test('local tank controls change resolution and override scheduled events', asyn
   await expect(shark).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Normal' }).click()
   await expect(shark).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.locator('.controls button')).toHaveText('Play')
+  await expect(page.locator('#play')).toHaveText('Play')
   await page.getByText('Admin controls').click()
   await expect(shark).toBeHidden()
 })
@@ -134,7 +136,7 @@ test('Afterlight supports palette selection and Space playback', async ({ page, 
   await page.setViewportSize({ width: 480, height: 320 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/view.html?scene=afterlight')
-  const button = page.getByRole('button')
+  const button = page.getByRole('button', { name: /^(Play|Pause)$/ })
   await expect(button).toHaveText('Play')
   const palette = page.getByLabel('City color scheme')
   await palette.selectOption({ label: 'Black and White' })
@@ -149,4 +151,53 @@ test('Afterlight supports palette selection and Space playback', async ({ page, 
   await expect(page.getByText('Effects', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('checkbox')).toHaveCount(0)
   expect(await page.locator('canvas').evaluate((c) => c.getContext('webgl2').getError())).toBe(0)
+})
+
+test('Afterlight toggles fullscreen without changing the paused scene', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Requires WebGL2 and fullscreen')
+  test.slow()
+  await page.setViewportSize({ width: 480, height: 320 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/view.html?scene=afterlight')
+  const toggle = page.getByRole('button', { name: 'Fullscreen', exact: true })
+  await toggle.click()
+  await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible()
+  expect(await page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(
+    true,
+  )
+  await expect(page.getByLabel('City color scheme')).toBeVisible()
+  await page.keyboard.press('f')
+  await expect(toggle).toBeVisible()
+  expect(await page.evaluate(() => document.fullscreenElement === null)).toBe(true)
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+})
+
+test('previous wraps within each collection and keeps gallery filters', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [items, filter] of [
+    [scenes, 'q=city'],
+    [drafts, 'q=ant&view=unfinished'],
+  ]) {
+    const ordered = [...items].sort((a, b) => a.title.localeCompare(b.title, 'en'))
+    const first = '?scene=' + ordered[0].id + '&' + filter
+    const last = '?scene=' + ordered.at(-1).id + '&' + filter
+    await page.goto('/view.html' + first)
+    const previous = page.getByRole('link', { name: /Previous/ })
+    await expect(previous).toHaveAttribute('href', last)
+    await previous.click()
+    await expect(page.locator('#next')).toHaveAttribute('href', first)
+  }
+})
+test('Jellyfish fullscreen works with the keyboard and button', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Native fullscreen in headless Chromium')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/view.html?scene=jellyfish')
+  await expect(page.locator('#play')).toBeVisible()
+  await page.keyboard.press('f')
+  await page.getByRole('button', { name: 'Exit fullscreen' }).click()
+  await expect(page.locator('#fullscreen')).toHaveText('Fullscreen')
+  await expect(page.locator('#play')).toHaveText('Play')
 })

@@ -1,7 +1,7 @@
 import { adaptiveResolution, postProcess } from './afterlight-effects.js'
 import { schedule } from './clock.js'
 const c = document.querySelector('#scene')
-const play = document.querySelector('.controls button')
+const play = document.querySelector('#play')
 const paletteUI = document.createElement('select')
 paletteUI.setAttribute('aria-label', 'City color scheme')
 play.after(paletteUI)
@@ -33,7 +33,8 @@ const controls = [
   'Space',
 ]
 window.addEventListener('keydown', (e) => {
-  if (e.target === paletteUI || !controls.includes(e.code)) return
+  if (e.target === paletteUI || e.altKey || e.ctrlKey || e.metaKey) return
+  if (!controls.includes(e.code) || (e.target.id === 'fullscreen' && e.code === 'Space')) return
   e.preventDefault()
   if (e.code === 'Space') {
     if (!e.repeat) play.click()

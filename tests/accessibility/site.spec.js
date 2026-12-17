@@ -17,7 +17,7 @@ for (const path of [...pages, '/view.html?scene=afterlight', '/?view=unfinished'
           .toBe(true)
       }
       if (path === '/?view=unfinished' || path === '/view.html') {
-        const button = page.getByRole('button')
+        const button = page.getByRole('button', { name: /^(Play|Pause)$/ })
         await expect(button).toHaveAccessibleName('Play')
         await scan('paused')
         await button.click()
