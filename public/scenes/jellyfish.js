@@ -1,4 +1,4 @@
-import { schedule } from './clock.js'
+import { isPaused, schedule } from './clock.js'
 import {
   rows as defaultRows,
   pathShape,
@@ -1779,7 +1779,7 @@ function renderScene(t, ev) {
   if (ev && ev.type === 'nessie') nessieWorld(t, ev)
   if (gl > 0) glowFx(t, gl)
 }
-// Start at the shared UTC moment, then respect viewer pauses.
+// Use the shared schedule during playback. Hold the last frame while paused.
 let time = Date.now() / 1000
 let previous = 0
 let speed = 1
@@ -1835,7 +1835,12 @@ function selectEvent(type) {
 }
 
 function frame(elapsed) {
-  time += ((elapsed - previous) * speed) / 1000
+  // The animation clock limits long frame gaps. Accumulating those deltas
+  // would make slower devices fall behind the UTC event schedule.
+  if (!isPaused()) {
+    if (speed === 1 && !forced) time = Date.now() / 1000
+    else time += ((elapsed - previous) * speed) / 1000
+  }
   previous = elapsed
   const t = time
   if (forced && t >= forced.start + DUR[forced.type]) selectEvent('')

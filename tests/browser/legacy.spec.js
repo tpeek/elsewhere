@@ -11,14 +11,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
     window.URLSearchParams = undefined
     CanvasRenderingContext2D.prototype.ellipse = undefined
   })
-  // Reproduce script selection in browsers that ignore modules and run nomodule.
-  await page.route(/\/(?:view\.html\?.*)?$/, async (route) => {
-    const response = await route.fetch()
-    const body = (await response.text())
-      .replace(/<script type="module"[^>]*><\/script>/g, '')
-      .replace('script nomodule', 'script')
-    await route.fulfill({ response, body })
-  })
+  await useLegacyScripts(page)
   await page.goto('/')
   await expect(page.locator('.gallery a:visible')).toHaveCount(1)
   await page.locator('#jellyfish').click()
@@ -60,3 +53,39 @@ test('modern Jellyfish skips both legacy scripts', async ({ page }) => {
   await expect(page.locator('#play')).toBeVisible()
   expect(requests).toEqual([])
 })
+
+async function useLegacyScripts(page) {
+  // Reproduce script selection in browsers that ignore modules and run nomodule.
+  await page.route(/\/(?:view\.html\?.*)?$/, async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text())
+      .replace(/<script type="module"[^>]*><\/script>/g, '')
+      .replace('script nomodule', 'script')
+    await route.fulfill({ response, body })
+  })
+}
+
+for (const legacy of [true, false]) {
+  test(
+    (legacy ? 'legacy' : 'modern') +
+      ' Jellyfish catches up to the turtle after missed frames and pauses',
+    async ({ page }) => {
+      if (legacy) await useLegacyScripts(page)
+      await page.setViewportSize({ width: 640, height: 480 })
+      // Midway through the deterministic 50-second turtle crossing in slot 18888941.
+      const crossing = 1700004753000
+      await page.clock.setFixedTime(new Date(crossing))
+      await page.goto('/view.html?scene=jellyfish')
+      await expect(page.locator('#play')).toHaveText('Pause')
+      const frame = () => page.locator('canvas').evaluate((c) => c.toDataURL())
+      await expect.poll(async () => (await frame()).length).toBeGreaterThan(5000)
+      const turtle = await frame()
+      await page.clock.setFixedTime(new Date(crossing + 60000))
+      await expect.poll(async () => (await frame()) !== turtle).toBe(true)
+      await page.locator('#play').click()
+      await page.clock.setFixedTime(new Date(crossing))
+      await page.locator('#play').click()
+      await expect.poll(async () => (await frame()) === turtle).toBe(true)
+    },
+  )
+}

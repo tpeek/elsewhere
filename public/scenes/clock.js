@@ -24,6 +24,9 @@ function tick(now) {
     rendering = false
   }
 }
+export function isPaused() {
+  return paused
+}
 export function schedule(callback) {
   draw = callback
   if (!pending && !document.hidden && !(paused && rendering)) pending = requestAnimationFrame(tick)
