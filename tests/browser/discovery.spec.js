@@ -34,7 +34,7 @@ test('canonical scene URLs omit search filters', async ({ page }) => {
   }
 })
 
-test('the homepage footer links to projects and the Elsewhere repository', async ({ page }) => {
+test('the homepage footer links to projects, GitHub and Ko-fi', async ({ page }) => {
   await page.goto('/')
   const footer = page.getByRole('contentinfo')
   await expect(footer.getByRole('link', { name: 'Other projects' })).toHaveAttribute(
@@ -45,4 +45,8 @@ test('the homepage footer links to projects and the Elsewhere repository', async
     'href',
     'https://github.com/tpeek/elsewhere',
   )
+  const coffee = footer.getByRole('link', { name: 'Buy me a coffee' })
+  await expect(coffee).toHaveText('☕')
+  await expect(coffee).toHaveAttribute('title', 'Buy me a coffee')
+  await expect(coffee).toHaveAttribute('href', 'https://ko-fi.com/tpeek')
 })

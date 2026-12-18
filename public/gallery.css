@@ -234,6 +234,11 @@ footer {
   padding-top: 0;
 }
 
+footer .coffee {
+  min-width: 44px;
+  text-decoration: none;
+}
+
 footer::before {
   content: '';
   width: 100%;
