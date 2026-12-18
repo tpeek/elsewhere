@@ -1,4 +1,4 @@
-export const rows = 192
+export const rows = 420
 
 // Jellyfish uses only absolute, single-segment SVG commands. Decode each shape once.
 const methods = {

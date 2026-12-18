@@ -72,4 +72,4 @@ Only top-level visits on the published GitHub Pages site send a low-priority ima
 
 Run `npm run build:legacy` to generate the ES5 tank in `public/legacy-tank.js`. Both `npm run dev` and GitHub Pages run this step automatically. Restart the dev server after editing the scene or legacy drawing helpers.
 
-Browsers without module support use the existing gallery and `view.html?scene=jellyfish` URLs. This first build supports Jellyfish only. It targets about 192 canvas rows and up to 24 frames per second. The browser tests simulate script selection and missing canvas APIs. Check animation speed, touch controls and rotation on an actual iOS 9 device as well.
+Browsers without module support use the existing gallery and `view.html?scene=jellyfish` URLs. This first build supports Jellyfish only. It uses the same 420-row target as the modern player and up to 24 frames per second. The browser tests simulate script selection and missing canvas APIs. Check animation speed, touch controls and rotation on an actual iOS 9 device as well.
