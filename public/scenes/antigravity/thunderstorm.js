@@ -164,11 +164,9 @@ import { schedule } from '../clock.js'
     // Rolling storm clouds
     for (const c of clouds) {
       const g = ctx.createRadialGradient(c.x, c.y, 10, c.x, c.y, c.rx)
-      const lift = Math.round(flashAlpha * 55)
-      g.addColorStop(
-        0,
-        `rgba(${c.shade + lift}, ${c.shade + 6 + lift}, ${c.shade + 16 + lift}, 0.88)`,
-      )
+      // Older Safari can reject fractional RGB channels in gradient stops.
+      const shade = (legacy ? Math.round(c.shade) : c.shade) + Math.round(flashAlpha * 55)
+      g.addColorStop(0, `rgba(${shade}, ${shade + 6}, ${shade + 16}, 0.88)`)
       g.addColorStop(1, 'rgba(15, 20, 30, 0)')
       ctx.fillStyle = g
       ctx.beginPath()

@@ -132,6 +132,13 @@ test('legacy storm waits for Play before animating rain and lightning', async ({
   await page.addInitScript(() => {
     const proto = CanvasRenderingContext2D.prototype
     proto.ellipse = undefined
+    // Model a gradient parser that accepts integer RGB channels only.
+    const addStop = CanvasGradient.prototype.addColorStop
+    CanvasGradient.prototype.addColorStop = function (offset, color) {
+      if (color.startsWith('rgba(') && !/^rgba\(\d+,\s*\d+,\s*\d+,/.test(color))
+        throw new Error('Invalid legacy gradient color: ' + color)
+      return addStop.call(this, offset, color)
+    }
     const stroke = proto.stroke
     window.bolts = 0
     proto.stroke = function (...args) {
