@@ -238,14 +238,23 @@ function draw(buffer, count) {
 const blocks = Object.create(null)
 const moving = gl.createBuffer()
 const random = rng(61, 3)
+// The modern avenue has 23 cars per 1600 units, or about 11 in view.
+// One speed per lane preserves gaps even as cars wrap around the block.
+const roadLength = 760
 const cars = []
-for (let i = 0; i < 64; i++) {
-  const direction = i % 2 ? 1 : -1
-  cars.push({
-    x: direction * (2 + 3 * (i % 4 < 2 ? 1 : 0)),
-    start: random() * 760,
-    speed: direction * (9 + random() * 12),
-  })
+const traffic = rng(94, 17)
+for (let lane = 0; lane < 4; lane++) {
+  const direction = lane % 2 ? 1 : -1
+  const count = lane === 3 ? 2 : 3
+  const spacing = roadLength / count
+  const phase = traffic() * spacing
+  for (let i = 0; i < count; i++) {
+    cars.push({
+      x: direction * (lane < 2 ? 3 : 6),
+      start: phase + (i + 0.6 * traffic()) * spacing,
+      speed: direction * (lane < 2 ? 17 : 10),
+    })
+  }
 }
 const drops = []
 for (let i = 0; i < 240; i++) drops.push([random(), random(), random()])
@@ -265,7 +274,7 @@ function motion(time, height, distance) {
   gl.uniform1f(wet, raining ? 1 : 0)
   gl.uniform1f(snow, snowing ? 0.4 : 0)
   for (const car of cars) {
-    const z = (((car.start + car.speed * time - distance) % 760) + 760) % 760
+    const z = (((car.start + car.speed * time - distance) % roadLength) + roadLength) % roadLength
     const x = car.x
     flat(out, x - 0.9, 1.5, z, 1.8, 4, [0.12, 0.14, 0.18])
     const lamps = car.speed > 0 ? [1, 0.08, 0.03] : [1, 0.9, 0.7]
@@ -303,7 +312,7 @@ function motion(time, height, distance) {
 }
 
 function resize() {
-  const scale = Math.min(1, 768 / Math.max(innerWidth, innerHeight))
+  const scale = Math.min(1, 1024 / Math.max(innerWidth, innerHeight))
   canvas.width = Math.round(innerWidth * scale)
   canvas.height = Math.round(innerHeight * scale)
   gl.viewport(0, 0, canvas.width, canvas.height)
