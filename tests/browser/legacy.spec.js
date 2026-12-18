@@ -271,3 +271,16 @@ for (const mode of ['WebGL', 'Software']) {
     expect(errors).toEqual([])
   })
 }
+
+test('legacy Orbit reports startup errors instead of waiting indefinitely', async ({ page }) => {
+  await useLegacyScripts(page)
+  await page.route('**/legacy-orbit.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "throw new Error('Orbit test failure')",
+    }),
+  )
+  await page.goto('/view.html?scene=codex-space-station-window')
+  await expect(page.locator('#message')).toContainText('Orbit test failure')
+  await expect(page.locator('#play')).toBeHidden()
+})

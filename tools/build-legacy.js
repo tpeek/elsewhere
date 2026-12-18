@@ -4,8 +4,23 @@ import { rollup } from 'rollup'
 import ts from 'typescript'
 import { parse } from 'acorn'
 
+function validateLegacy(source) {
+  // Acorn accepts block functions in ES5 mode, but older strict-mode engines may reject them.
+  const tree = parse(source, { ecmaVersion: 5 })
+  function visit(node, parent) {
+    if (node.type === 'BlockStatement' && !parent.type.startsWith('Function')) {
+      const declaration = node.body.find((item) => item.type === 'FunctionDeclaration')
+      if (declaration) throw Error('Legacy block function: ' + declaration.id.name)
+    }
+    for (const child of Object.values(node).flat()) {
+      if (child?.type) visit(child, node)
+    }
+  }
+  visit(tree)
+}
+
+validateLegacy(await readFile('public/legacy.js', 'utf8'))
 // Keep the modern catalog, dynamic imports and local admin panel out of the player.
-parse(await readFile('public/legacy.js', 'utf8'), { ecmaVersion: 5 })
 for (const [name, scene] of Object.entries({
   tank: 'jellyfish',
   orbit: 'codex/space-station-window',
@@ -40,6 +55,6 @@ for (const [name, scene] of Object.entries({
       removeComments: true,
     },
   })
-  parse(outputText, { ecmaVersion: 5 })
+  validateLegacy(outputText)
   await writeFile(`public/legacy-${name}.js`, outputText)
 }

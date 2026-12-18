@@ -495,7 +495,7 @@ function create(invalidate) {
   if (typeof Image !== 'undefined') {
     const images = [new Image(), new Image(), new Image()]
     let loaded = 0
-    function software() {
+    const software = () => {
       const cpu = document.createElement('canvas')
       cpu.width = legacy ? 300 : 600
       cpu.height = legacy ? 190 : 380
@@ -512,7 +512,7 @@ function create(invalidate) {
       last = -1
       invalidate()
     }
-    function initialize() {
+    const initialize = () => {
       try {
         render = makeGL(surface, images, () => {
           last = -1

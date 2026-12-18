@@ -54,11 +54,36 @@
   document.title = scene.title + ' · Elsewhere'
   document.querySelector('h1').textContent = scene.title
   document.getElementById('scene').setAttribute('aria-label', scene.description)
-  message.textContent = 'Loading ' + scene.title + '…'
+  var loading = 'Loading ' + scene.title + '…'
+  message.textContent = loading
   var script = document.createElement('script')
   script.src = scene.script
+  function startupError(event) {
+    if (message.textContent !== loading) return
+    message.textContent =
+      scene.title +
+      ' could not start. ' +
+      (event.message || 'Script error.') +
+      (event.lineno ? ' (line ' + event.lineno + ')' : '')
+  }
+  window.addEventListener('error', startupError)
+  var timeout = setTimeout(function () {
+    if (message.textContent === loading)
+      message.textContent = scene.title + ' script timed out. Try refreshing.'
+  }, 15000)
+  function finished() {
+    window.removeEventListener('error', startupError)
+    clearTimeout(timeout)
+  }
+  script.onload = function () {
+    finished()
+    if (message.textContent === loading)
+      message.textContent = scene.title + ' loaded but could not start.'
+  }
   script.onerror = function () {
-    message.textContent = scene.title + ' could not load. Please refresh the page.'
+    finished()
+    if (message.textContent === loading)
+      message.textContent = scene.title + ' script could not download. Try refreshing.'
   }
   document.body.appendChild(script)
 })()
