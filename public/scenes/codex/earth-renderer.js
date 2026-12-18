@@ -1,6 +1,7 @@
 /* Perspective view from a low-Earth-orbit camera. Textures are local NASA composites. */
 
 'use strict'
+const legacy = typeof document !== 'undefined' && document.body.classList.contains('legacy')
 const PI = Math.PI,
   TAU = 2 * PI,
   DIST = 1 + 420 / 6371,
@@ -91,20 +92,28 @@ const fragment = `
     float cloudDensity(vec3 n){
       vec2 p=mapUV(n);p.x=fract(p.x+cloudOffset);
       float c=texture2D(cloudMap,p).r;
-      // Break up the edges of the observed cloud field at several scales.
+      // Break up the edges of the observed cloud field.
+      #ifdef LEGACY
+      float wisps=cloudNoise(p*vec2(3800.,1900.));
+      #else
       float wisps=cloudNoise(p*vec2(2600.,1300.))*.55
         +cloudNoise(p*vec2(6200.,3100.))*.30
         +cloudNoise(p*vec2(14000.,7000.))*.15;
+      #endif
       c=clamp(c+(wisps-.5)*.32*smoothstep(.015,.17,c),0.,1.);
       return smoothstep(.20,.94,c);
     }
     vec3 surfaceColor(vec2 p){
       vec3 base=texture2D(dayMap,p).rgb;
+      #ifdef LEGACY
+      return base;
+      #else
       vec2 local=p*vec2(4.,2.)-tileInfo.xy;
       vec2 edge=min(local,1.-local);
       float blend=tileInfo.z*smoothstep(0.,.025,min(edge.x,edge.y));
       vec3 detail=texture2D(detailMap,clamp(local,0.,1.)).rgb;
       return mix(base,detail,blend);
+      #endif
     }
     // Exponential density profiles and a curved-atmosphere approximation for sunlight.
     vec2 sunDepth(float radius,float mu){
@@ -227,12 +236,19 @@ const fragment = `
     }
   `
 function makeGL(canvas, images, invalidate) {
-  const gl = canvas.getContext('webgl', {
+  const options = {
     alpha: false,
     antialias: false,
     preserveDrawingBuffer: true,
-  })
+  }
+  const gl =
+    canvas.getContext('webgl', options) ||
+    (legacy && canvas.getContext('experimental-webgl', options))
   if (!gl) return null
+  if (legacy) {
+    const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)
+    if (!precision || precision.precision < 20) return null
+  }
   function shader(type, source) {
     const s = gl.createShader(type)
     gl.shaderSource(s, source)
@@ -242,7 +258,10 @@ function makeGL(canvas, images, invalidate) {
   }
   const program = gl.createProgram()
   gl.attachShader(program, shader(gl.VERTEX_SHADER, vertex))
-  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragment))
+  gl.attachShader(
+    program,
+    shader(gl.FRAGMENT_SHADER, legacy ? '#define LEGACY 1\n' + fragment : fragment),
+  )
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
     throw new Error(gl.getProgramInfoLog(program))
@@ -272,7 +291,7 @@ function makeGL(canvas, images, invalidate) {
     gl.generateMipmap(gl.TEXTURE_2D)
     gl.uniform1i(gl.getUniformLocation(program, ['dayMap', 'nightMap', 'cloudMap'][i]), i)
   })
-  const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic')
+  const anisotropy = !legacy && gl.getExtension('EXT_texture_filter_anisotropic')
   function sharpenSampling() {
     if (anisotropy)
       gl.texParameterf(
@@ -334,7 +353,7 @@ function makeGL(canvas, images, invalidate) {
   const sun = gl.getUniformLocation(program, 'sun')
   return (lat, lon, time, direction) => {
     gl.viewport(0, 0, canvas.width, canvas.height)
-    requestTile(lat, lon)
+    if (!legacy) requestTile(lat, lon)
     const solar = sunLongitude(time)
     gl.uniform1f(heading, direction)
     gl.uniform3f(
@@ -350,16 +369,15 @@ function makeGL(canvas, images, invalidate) {
 }
 // Software projection for browsers without WebGL. Geometry is calculated once.
 function makeCPU(canvas, images) {
-  const w = 600,
-    h = 380,
+  const w = canvas.width,
+    h = canvas.height,
     ctx = canvas.getContext('2d')
-  canvas.width = w
-  canvas.height = h
   const out = ctx.createImageData(w, h),
     data = out.data
-  const maps = images.map((img) => {
+  const maps = images.map((img, index) => {
     const c = document.createElement('canvas')
-    c.width = Math.min(img.width, 4096)
+    // The cloud layer fills most of the view, even over the open ocean.
+    c.width = Math.min(img.width, legacy && index !== 2 ? 1024 : 4096)
     c.height = c.width / 2
     const g = c.getContext('2d')
     g.drawImage(img, 0, 0, c.width, c.height)
@@ -376,7 +394,7 @@ function makeCPU(canvas, images) {
       let rx = a,
         ry = b * ca + sa,
         rz = b * sa - ca
-      const length = Math.hypot(rx, ry, rz)
+      const length = Math.sqrt(rx * rx + ry * ry + rz * rz)
       rx /= length
       ry /= length
       rz /= length
@@ -466,8 +484,8 @@ function makeCPU(canvas, images) {
 }
 function create(invalidate) {
   const surface = document.createElement('canvas')
-  surface.width = 1200
-  surface.height = 760
+  surface.width = legacy ? 600 : 1200
+  surface.height = legacy ? 380 : 760
   let render = null,
     ready = false,
     last = -1,
@@ -479,8 +497,8 @@ function create(invalidate) {
     let loaded = 0
     function software() {
       const cpu = document.createElement('canvas')
-      cpu.width = 600
-      cpu.height = 380
+      cpu.width = legacy ? 300 : 600
+      cpu.height = legacy ? 190 : 380
       try {
         render = makeCPU(cpu, images)
         surfaceCPU = cpu
@@ -522,7 +540,10 @@ function create(invalidate) {
         mode = 'unavailable'
         invalidate()
       }
-      img.src = new URL('../earth/' + ['day', 'night', 'clouds'][i] + '.jpg', import.meta.url).href
+      const name = ['day', 'night', 'clouds'][i] + '.jpg'
+      img.src = legacy
+        ? 'scenes/earth/' + (name === 'night.jpg' ? '' : 'legacy/') + name
+        : new URL('../earth/' + name, import.meta.url).href
     })
     surface.addEventListener('webglcontextlost', (e) => {
       e.preventDefault()
@@ -537,7 +558,7 @@ function create(invalidate) {
   return {
     draw(c, t) {
       if (!ready) return false
-      const samplesPerSecond = mode === 'webgl' ? 30 : 8
+      const samplesPerSecond = mode === 'webgl' ? (legacy ? 12 : 30) : legacy ? 4 : 8
       const tick = Math.floor(t * samplesPerSecond)
       if (tick !== last) {
         const time = tick / samplesPerSecond

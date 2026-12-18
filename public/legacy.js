@@ -12,6 +12,11 @@
       script: 'legacy-fractal.js',
       description: 'A continuous zoom into the spirals of the Mandelbrot set',
     },
+    'codex-space-station-window': {
+      title: 'Orbit',
+      script: 'legacy-orbit.js',
+      description: 'Earth and its glowing atmosphere seen from an orbiting space station',
+    },
     'antigravity-thunderstorm': {
       title: 'Thunderstorm over a landscape',
       script: 'legacy-storm.js',
@@ -44,6 +49,7 @@
     return
   }
   var scene = scenes[id]
+  if (id === 'codex-space-station-window') document.querySelector('details').hidden = false
   if (scene.lightning) document.body.classList.add('lightning')
   document.title = scene.title + ' · Elsewhere'
   document.querySelector('h1').textContent = scene.title

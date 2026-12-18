@@ -13,7 +13,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   })
   await useLegacyScripts(page)
   await page.goto('/')
-  await expect(page.locator('.gallery a:visible')).toHaveCount(4)
+  await expect(page.locator('.gallery a:visible')).toHaveCount(5)
   await page.locator('#jellyfish').click()
   const canvas = page.locator('canvas')
   await expect(canvas).toHaveAttribute('height', '384')
@@ -217,6 +217,57 @@ for (const mode of ['no WebGL', 'low precision', 'link failure', 'WebGL']) {
     await expect(canvas).toHaveAttribute('height', gpu ? '512' : '224')
     await page.locator('#play').click()
     await expect(page.locator('#play')).toHaveText('Pause')
+    expect(errors).toEqual([])
+  })
+}
+
+for (const mode of ['WebGL', 'Software']) {
+  test('legacy Orbit uses compact Earth maps with ' + mode, async ({ page, browserName }) => {
+    test.skip(mode === 'WebGL' && browserName !== 'chromium', 'Requires a WebGL context')
+    await useLegacyScripts(page)
+    const errors = []
+    const maps = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname
+      if (path.includes('/earth/')) maps.push(path)
+    })
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.addInitScript((cpu) => {
+      CanvasRenderingContext2D.prototype.ellipse = undefined
+      CanvasRenderingContext2D.prototype.roundRect = undefined
+      if (cpu) {
+        const get = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          return type.includes('webgl') ? null : get.call(this, type, ...args)
+        }
+      }
+    }, mode === 'Software')
+    await page.goto('/')
+    await page.locator('#codex-space-station-window').click()
+    await expect(page.locator('#renderer-mode')).toHaveText('Renderer · ' + mode, {
+      timeout: 12000,
+    })
+    await expect(page.locator('#play')).toHaveText('Play')
+    expect(maps.sort()).toEqual([
+      '/scenes/earth/legacy/clouds.jpg',
+      '/scenes/earth/legacy/day.jpg',
+      '/scenes/earth/night.jpg',
+    ])
+    const canvas = page.locator('#scene')
+    const frame = () =>
+      canvas.evaluate((c) => {
+        const ctx = c.getContext('2d')
+        return Array.from(ctx.getImageData(c.width / 2, c.height / 2, 1, 120).data).join(',')
+      })
+    const first = await frame()
+    await page.locator('#play').click()
+    await expect.poll(async () => (await frame()) !== first).toBe(true)
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await expect(canvas).toHaveAttribute('height', '1024')
+    await page.locator('#play').click()
+    await expect(page.locator('#play')).toHaveText('Play')
     expect(errors).toEqual([])
   })
 }

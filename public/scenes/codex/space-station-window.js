@@ -5,6 +5,18 @@ import { mount } from './ambient.js'
   mount(({ W, H, random, linear, layer, invalidate }) => {
     const r = random(9703)
     const earth = MeanwhileEarth.create(invalidate)
+    function housing(c) {
+      c.beginPath()
+      if (c.roundRect) c.roundRect(-6, -14, 205, 74, 20)
+      else {
+        c.moveTo(14, -14)
+        c.arcTo(199, -14, 199, 60, 20)
+        c.arcTo(199, 60, -6, 60, 20)
+        c.arcTo(-6, 60, -6, -14, 20)
+        c.arcTo(-6, -14, 199, -14, 20)
+        c.closePath()
+      }
+    }
     function hardware(dim) {
       return layer((c) => {
         c.globalAlpha = 1
@@ -49,7 +61,14 @@ import { mount } from './ambient.js'
         c.rotate(0.32)
         c.fillStyle = '#525e64'
         c.beginPath()
-        c.ellipse(-5, 22, 18, 35, 0, 0, Math.PI * 2)
+        if (c.ellipse) c.ellipse(-5, 22, 18, 35, 0, 0, Math.PI * 2)
+        else {
+          c.save()
+          c.translate(-5, 22)
+          c.scale(18, 35)
+          c.arc(0, 0, 1, 0, Math.PI * 2)
+          c.restore()
+        }
         c.fill()
         c.fillStyle = linear(c, 0, -14, 0, 60, [
           [0, '#7a8486'],
@@ -58,12 +77,10 @@ import { mount } from './ambient.js'
           [0.77, '#b6b8ae'],
           [1, '#646f72'],
         ])
-        c.beginPath()
-        c.roundRect(-6, -14, 205, 74, 20)
+        housing(c)
         c.fill()
         c.save()
-        c.beginPath()
-        c.roundRect(-6, -14, 205, 74, 20)
+        housing(c)
         c.clip()
         for (let x = 12; x < 200; x += 18) {
           c.strokeStyle = 'rgba(83,91,88,.27)'

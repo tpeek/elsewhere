@@ -15,7 +15,9 @@ function reveal() {
   document.body.classList.remove('idle')
   clearTimeout(timer)
   if (play.textContent === 'Pause')
-    timer = setTimeout(() => document.body.classList.add('idle'), 4000)
+    timer = setTimeout(() => {
+      if (!document.querySelector('details[open]')) document.body.classList.add('idle')
+    }, 4000)
 }
 for (const event of ['touchstart', 'mousemove', 'keydown', 'click'])
   window.addEventListener(event, reveal)

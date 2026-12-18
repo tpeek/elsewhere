@@ -57,7 +57,7 @@ export function mount(makeScene) {
   function resize() {
     w = innerWidth
     h = innerHeight
-    dpr = Math.min(devicePixelRatio || 1, 2)
+    dpr = document.body.classList.contains('legacy') ? 1 : Math.min(devicePixelRatio || 1, 2)
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
     scale = Math.max(w / W, h / H)
