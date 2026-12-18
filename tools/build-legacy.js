@@ -8,6 +8,7 @@ import { parse } from 'acorn'
 parse(await readFile('public/legacy.js', 'utf8'), { ecmaVersion: 5 })
 for (const [name, scene] of Object.entries({
   tank: 'jellyfish',
+  fractal: 'antigravity/infinite-fractal-zoom',
   storm: 'antigravity/thunderstorm',
   snow: 'antigravity/snowy-streetlamp',
 })) {

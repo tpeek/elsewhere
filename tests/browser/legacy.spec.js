@@ -13,7 +13,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   })
   await useLegacyScripts(page)
   await page.goto('/')
-  await expect(page.locator('.gallery a:visible')).toHaveCount(3)
+  await expect(page.locator('.gallery a:visible')).toHaveCount(4)
   await page.locator('#jellyfish').click()
   const canvas = page.locator('canvas')
   await expect(canvas).toHaveAttribute('height', '384')
@@ -171,3 +171,52 @@ test('legacy storm waits for Play before animating rain and lightning', async ({
   await expect(button).toHaveText('Play')
   expect(errors).toEqual([])
 })
+
+for (const mode of ['no WebGL', 'low precision', 'link failure', 'WebGL']) {
+  test('legacy Zoom fractal with ' + mode, async ({ page, browserName }) => {
+    test.skip(mode !== 'no WebGL' && browserName !== 'chromium', 'Requires a WebGL context')
+    await useLegacyScripts(page)
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await page.addInitScript((mode) => {
+      const original = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        if (type.indexOf('webgl') !== -1 && mode === 'no WebGL') return null
+        const gl = original.call(this, type, ...args)
+        if (gl && type === 'webgl') {
+          if (mode === 'low precision') gl.getShaderPrecisionFormat = () => ({ precision: 10 })
+          if (mode === 'link failure') gl.getProgramParameter = () => false
+          const draw = gl.drawArrays.bind(gl)
+          gl.drawArrays = (...args) => {
+            draw(...args)
+            const pixels = new Uint8Array(4)
+            gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+            window.fractalPixel = pixels[0] + pixels[1] + pixels[2]
+          }
+        }
+        return gl
+      }
+    }, mode)
+    await page.goto('/')
+    await page.locator('#antigravity-infinite-fractal-zoom').click()
+    await expect(page.locator('h1')).toHaveText('Zoom fractal')
+    const canvas = page.locator('canvas')
+    const gpu = mode === 'WebGL'
+    await expect(canvas).toHaveAttribute('width', gpu ? '512' : '224')
+    if (gpu) {
+      await expect.poll(() => page.evaluate(() => window.fractalPixel)).toBeGreaterThan(30)
+    } else {
+      const frame = () => canvas.evaluate((c) => c.toDataURL())
+      const first = await frame()
+      await expect.poll(async () => (await frame()) !== first).toBe(true)
+    }
+    await page.locator('#play').click()
+    await expect(page.locator('#play')).toHaveText('Play')
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await expect(canvas).toHaveAttribute('height', gpu ? '512' : '224')
+    await page.locator('#play').click()
+    await expect(page.locator('#play')).toHaveText('Pause')
+    expect(errors).toEqual([])
+  })
+}

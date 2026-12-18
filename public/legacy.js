@@ -7,6 +7,11 @@
       script: 'legacy-tank.js',
       description: 'Jellyfish drifting above a reef',
     },
+    'antigravity-infinite-fractal-zoom': {
+      title: 'Zoom fractal',
+      script: 'legacy-fractal.js',
+      description: 'A continuous zoom into the spirals of the Mandelbrot set',
+    },
     'antigravity-thunderstorm': {
       title: 'Thunderstorm over a landscape',
       script: 'legacy-storm.js',

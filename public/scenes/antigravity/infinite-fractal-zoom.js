@@ -2,8 +2,12 @@ import { schedule } from '../clock.js'
 ;(() => {
   'use strict'
 
-  const canvas = document.getElementById('scene')
-  const gl = canvas.getContext('webgl', { antialias: false, depth: false, stencil: false })
+  const legacy = document.body.classList.contains('legacy')
+  let canvas = document.getElementById('scene')
+  const options = { antialias: false, depth: false, stencil: false }
+  let gl = canvas.getContext('webgl', options)
+  if (legacy && !gl) gl = canvas.getContext('experimental-webgl', options)
+  let software
 
   let width = 0
   let height = 0
@@ -27,11 +31,18 @@ import { schedule } from '../clock.js'
     dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     width = window.innerWidth
     height = window.innerHeight
-    canvas.width = Math.floor(width * dpr)
-    canvas.height = Math.floor(height * dpr)
+    if (legacy) dpr = Math.min(1, (gl ? 512 : 224) / Math.max(width, height))
+    canvas.width = Math.max(1, Math.floor(width * dpr))
+    canvas.height = Math.max(1, Math.floor(height * dpr))
+    if (software) software.resize()
     if (gl) {
       gl.viewport(0, 0, canvas.width, canvas.height)
     }
+  }
+
+  if (legacy && !gl) {
+    useSoftware()
+    return
   }
 
   if (!gl) {
@@ -71,6 +82,7 @@ import { schedule } from '../clock.js'
     }
   `
 
+  const iterations = legacy ? 112 : 140
   const fsSource = `
     precision highp float;
     varying vec2 v_uv;
@@ -99,9 +111,9 @@ import { schedule } from '../clock.js'
 
       vec2 z = vec2(0.0);
       float iter = 0.0;
-      const float MAX_ITER = 140.0;
+      const float MAX_ITER = ${iterations}.0;
 
-      for (int i = 0; i < 140; i++) {
+      for (int i = 0; i < ${iterations}; i++) {
         float x2 = z.x * z.x;
         float y2 = z.y * z.y;
         if (x2 + y2 > 16.0) break;
@@ -148,10 +160,21 @@ import { schedule } from '../clock.js'
     return sh
   }
 
+  if (legacy) {
+    const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)
+    if (!precision || precision.precision < 20) {
+      useSoftware()
+      return
+    }
+  }
   const prog = gl.createProgram()
   gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSource))
   gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSource))
   gl.linkProgram(prog)
+  if (legacy && !gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    useSoftware()
+    return
+  }
   gl.useProgram(prog)
 
   const buf = gl.createBuffer()
@@ -198,6 +221,10 @@ import { schedule } from '../clock.js'
       scaleB = 1.6 * Math.exp(-fracB * targetB.maxZoom)
     }
 
+    if (software) {
+      software.draw(elapsed, targetA, scaleA, targetB, scaleB, blend)
+      return
+    }
     gl.uniform2f(uRes, canvas.width, canvas.height)
     gl.uniform2f(uCenterA, targetA.x, targetA.y)
     gl.uniform1f(uScaleA, scaleA)
@@ -212,14 +239,91 @@ import { schedule } from '../clock.js'
   }
 
   function frame(now) {
-    const dt = Math.min((now - lastTime) / 1000, 0.05)
+    const dt = (now - lastTime) / 1000
     lastTime = now
     elapsed += dt
     render()
     schedule(frame)
   }
 
-  window.addEventListener('resize', layoutScene)
-  layoutScene()
-  schedule(frame)
+  function useSoftware() {
+    if (gl) {
+      // A canvas already bound to WebGL cannot acquire a 2D context.
+      const replacement = canvas.cloneNode(false)
+      canvas.parentNode.replaceChild(replacement, canvas)
+      canvas = replacement
+      gl = null
+    }
+    software = softwareRenderer(canvas.getContext('2d'))
+    start()
+  }
+
+  function start() {
+    window.addEventListener('resize', layoutScene)
+    layoutScene()
+    schedule(frame)
+  }
+
+  if (legacy) canvas.addEventListener('webglcontextlost', useSoftware)
+  start()
 })()
+
+// Small live pixel buffer for GPUs without sufficient fragment precision.
+// Reuse a cyclic palette so the inner loop needs no trigonometry per pixel.
+function softwareRenderer(ctx) {
+  let image
+  const palette = new Uint8ClampedArray(256 * 3)
+  for (let i = 0; i < 256; i++) {
+    const angle = i / 256
+    palette[3 * i] = 255 * (0.45 + 0.45 * Math.cos(2 * Math.PI * (angle + 0.05)))
+    palette[3 * i + 1] = 255 * (0.48 + 0.42 * Math.cos(2 * Math.PI * (angle + 0.25)))
+    palette[3 * i + 2] = 255 * (0.55 + 0.4 * Math.cos(2 * Math.PI * (angle + 0.55)))
+  }
+  function sample(px, py, offset) {
+    const q = (px - 0.25) * (px - 0.25) + py * py
+    if (q * (q + px - 0.25) <= 0.25 * py * py || (px + 1) * (px + 1) + py * py <= 0.0625) return -1
+    let x = 0,
+      y = 0
+    for (let i = 0; i < 112; i++) {
+      const xx = x * x,
+        yy = y * y
+      if (xx + yy > 16) {
+        const smooth = i + 1 - Math.log((Math.log(xx + yy) * 0.5) / Math.LN2) / Math.LN2
+        return 3 * ((256 * (smooth * 0.024 + offset)) & 255)
+      }
+      y = 2 * x * y + py
+      x = xx - yy + px
+    }
+    return -1
+  }
+  return {
+    resize() {
+      image = ctx.createImageData(ctx.canvas.width, ctx.canvas.height)
+    },
+    draw(time, a, scaleA, b, scaleB, blend) {
+      const { width, height, data } = image
+      const ca = Math.cos(time * 0.035),
+        sa = Math.sin(time * 0.035)
+      let p = 0
+      for (let row = 0; row < height; row++) {
+        const v = 1 - (2 * row + 1) / height
+        for (let col = 0; col < width; col++) {
+          const u = (2 * col + 1) / width - 1
+          const x = ((u * ca - v * sa) * width) / height,
+            y = u * sa + v * ca
+          const i = sample(a.x + x * scaleA, a.y + y * scaleA, a.hue + time * 0.015)
+          const j = blend > 0 ? sample(b.x + x * scaleB, b.y + y * scaleB, b.hue + time * 0.015) : i
+          const light = 1 - (u * u + v * v) * 0.22
+          for (let k = 0; k < 3; k++) {
+            const dark = k === 0 ? 5 : k === 1 ? 8 : 15
+            const first = i < 0 ? dark : palette[i + k]
+            const second = j < 0 ? dark : palette[j + k]
+            data[p++] = light * (first + (second - first) * blend)
+          }
+          data[p++] = 255
+        }
+      }
+      ctx.putImageData(image, 0, 0)
+    },
+  }
+}
