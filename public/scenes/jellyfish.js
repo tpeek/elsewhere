@@ -1,4 +1,10 @@
 import { schedule } from './clock.js'
+import {
+  rows as defaultRows,
+  pathShape,
+  fillShape,
+  ellipse as drawEllipse,
+} from './tank-drawing.js'
 import { local } from '../collection.js'
 const cv = document.getElementById('scene'),
   mainCtx = cv.getContext('2d')
@@ -6,7 +12,7 @@ cv.style.imageRendering = 'pixelated'
 let ctx = mainCtx // current drawing target (swapped while the camera tips over)
 const bufA = document.createElement('canvas'),
   bufB = document.createElement('canvas')
-let ROWS = 420 // pixel rows on screen: raise for finer pixels, lower for chunkier
+let ROWS = defaultRows // pixel rows on screen: raise for finer pixels, lower for chunkier
 let W, H, PX, S
 function resize() {
   PX = Math.max(2, Math.round(innerHeight / ROWS))
@@ -288,7 +294,7 @@ const EVENTS = [
   ['hermit', 6],
 ]
 // Keep these in the admin panel while their artwork is under review.
-const manualOnly = new Set([
+const manualOnly = [
   'nessie',
   'seahorse',
   'octopus',
@@ -299,8 +305,8 @@ const manualOnly = new Set([
   'barracuda',
   'sunfish',
   'hammerhead',
-])
-const rotation = EVENTS.filter(([name]) => !manualOnly.has(name))
+]
+const rotation = EVENTS.filter(([name]) => manualOnly.indexOf(name) === -1)
 const EVENT_TOTAL = rotation.reduce((n, e) => n + e[1], 0)
 function currentEvent(t) {
   const s = Math.floor(t / SLOT)
@@ -587,7 +593,7 @@ function giant(t, ev, glow) {
 const oval = (cx, cy, rx, ry, color) => {
   ctx.fillStyle = color
   ctx.beginPath()
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU)
+  drawEllipse(ctx, cx, cy, rx, ry)
   ctx.fill()
 }
 const limb = (ax, ay, bx, by, width, color) => {
@@ -598,7 +604,7 @@ const limb = (ax, ay, bx, by, width, color) => {
   ctx.lineTo(bx, by)
   ctx.stroke()
 }
-const crabClaw = new Path2D(
+const crabClaw = pathShape(
   'M0 .9 C-1.4 .6 -1.45 -1.1 -.35 -1.6 Q-.8 -.5 0 -.2 Q.9 -.9 .65 -1.8 C1.9 -.7 1.4 .8 0 .9',
 )
 function crab(t, ev) {
@@ -631,7 +637,7 @@ function crab(t, ev) {
     limb(5, -1.5, 6, -3.3 - 0.35 * wave, 0.9, coral)
     ctx.translate(6, -3.6 - 0.35 * wave)
     ctx.fillStyle = coral
-    ctx.fill(crabClaw)
+    fillShape(ctx, crabClaw)
     limb(-0.85, -0.6, -0.45 + 0.55 * wave, -1.4, 0.48, light)
     oval(0.83, -0.35, 0.23, 0.42, light)
     ctx.restore()
@@ -650,7 +656,7 @@ function crab(t, ev) {
   }
   ctx.restore()
 }
-const squidMantle = new Path2D('M-6 -3.3 Q2 -4.6 10.5 0 Q2 4.6 -6 3.3 Q-5 0 -6 -3.3')
+const squidMantle = pathShape('M-6 -3.3 Q2 -4.6 10.5 0 Q2 4.6 -6 3.3 Q-5 0 -6 -3.3')
 function squid(t, ev) {
   // Eight jets per crossing. The speed factor 1 + 0.75*cos(phase) stays positive.
   const dir = edir(ev)
@@ -703,7 +709,7 @@ function squid(t, ev) {
     ctx.fill()
   }
   ctx.fillStyle = '#f0acc0'
-  ctx.fill(squidMantle)
+  fillShape(ctx, squidMantle)
   oval(-0.8, -1.35, 4.2, 0.5, '#ffdae0')
   for (let i = 0; i < 5; i++) oval(-4 + i * 2, 0.7, 0.34, 0.26, '#d87896')
   ctx.restore()
@@ -713,16 +719,16 @@ function squid(t, ev) {
   ctx.restore()
 }
 // Side profile in tank units, mirrored for the return journey.
-const anglerBody = new Path2D(
+const anglerBody = pathShape(
   'M-10 -1 Q-6 -2 -4 -5 C0 -9 6 -7 8 -3 L9 -2 L10 2 Q8 8 1 7 C-5 7 -5 2 -10 1 Z',
 )
-const anglerBack = new Path2D('M-9 -1 Q-6 -2 -4 -5 C0 -9 6 -7 8 -3 Q3 -6 -1 -3 Q-4 -1 -9 -1')
-const anglerMouth = new Path2D('M1 1 Q5 1 9 -2 L10 2 Q7 5 1 1')
-const anglerTeeth = new Path2D(
+const anglerBack = pathShape('M-9 -1 Q-6 -2 -4 -5 C0 -9 6 -7 8 -3 Q3 -6 -1 -3 Q-4 -1 -9 -1')
+const anglerMouth = pathShape('M1 1 Q5 1 9 -2 L10 2 Q7 5 1 1')
+const anglerTeeth = pathShape(
   'M3 0.8 L4.1 0.4 L4.2 2 Z M5 0.2 L6 -0.3 L6 1.8 Z M7 -0.8 L8 -1.4 L7.8 1 Z M4.3 2.5 L5 1.4 L5.4 2.8 Z M6.2 2.9 L6.9 0.9 L7.4 2.7 Z M8.2 2.6 L9 0 L9.5 2 Z',
 )
-const anglerTail = new Path2D('M-8 0 Q-12 -1 -15 -4 Q-13 -1 -15 0 Q-13 1 -15 4 Q-12 1 -8 0')
-const anglerFin = new Path2D('M0 0 Q-3 -1 -5 2 Q-4 5 -1 3 Z')
+const anglerTail = pathShape('M-8 0 Q-12 -1 -15 -4 Q-13 -1 -15 0 Q-13 1 -15 4 Q-12 1 -8 0')
+const anglerFin = pathShape('M0 0 Q-3 -1 -5 2 Q-4 5 -1 3 Z')
 function angler(t, ev) {
   const dir = edir(ev)
   const x = sweep(dir, ev.ep, (25 * S) / W)
@@ -733,7 +739,7 @@ function angler(t, ev) {
   ctx.lineCap = 'round'
   const paint = (shape, color) => {
     ctx.fillStyle = color
-    ctx.fill(shape)
+    fillShape(ctx, shape)
   }
   // A narrow tail stock and a folding fan.
   ctx.save()
@@ -774,9 +780,9 @@ function angler(t, ev) {
   const radius = 8 + 3 * pulse
   const halo = ctx.createRadialGradient(lx, ly, 0, lx, ly, radius)
   halo.addColorStop(0, '#fffed7')
-  halo.addColorStop(0.18, '#adffdaaa')
-  halo.addColorStop(0.46, '#4decd740')
-  halo.addColorStop(1, '#24cad000')
+  halo.addColorStop(0.18, 'rgba(173,255,218,0.667)')
+  halo.addColorStop(0.46, 'rgba(77,236,215,0.251)')
+  halo.addColorStop(1, 'rgba(36,202,208,0)')
   oval(lx, ly, radius, radius, halo)
   oval(lx, ly, 1.32 + 0.28 * pulse, 1.6 + 0.28 * pulse, '#ffffdf')
   ctx.restore()
@@ -1389,8 +1395,8 @@ const shellBands = [
   ],
   ['#edb671', 'M-5 -6 Q-3 -14 2 -14 Q5 -13 3 -8 Q1 -5 -5 -6'],
   ['#391e37', 'M-4 -6 Q-1 -13 2 -13 Q4 -12 3 -8 Q1 -5 -4 -6'],
-].map(([color, path]) => [color, new Path2D(path)])
-const claw = new Path2D('M-5 0 C-5 -4 2 -5 4 -1.4 Q2 -2 -1 -0.5 Q1 1 4 -0.3 C3 4 -5 4 -5 0')
+].map(([color, path]) => [color, pathShape(path)])
+const claw = pathShape('M-5 0 C-5 -4 2 -5 4 -1.4 Q2 -2 -1 -0.5 Q1 1 4 -0.3 C3 4 -5 4 -5 0')
 function hermit(t, ev) {
   const dir = edir(ev),
     cell = Math.max(1, Math.round(S)) / 3
@@ -1410,7 +1416,7 @@ function hermit(t, ev) {
     light = '#ffaf65'
   for (const [color, path] of shellBands) {
     ctx.fillStyle = color
-    ctx.fill(path)
+    fillShape(ctx, path)
   }
   for (let i = 0; i < 3; i++) {
     const foot = 2 + i * 3 + Math.sin(phase + i * Math.PI)
@@ -1446,7 +1452,7 @@ function hermit(t, ev) {
   limb(6, -5, 12, -5 - lift, 2.7, red)
   ctx.translate(15, -5 - lift)
   ctx.fillStyle = coral
-  ctx.fill(claw)
+  fillShape(ctx, claw)
   oval(-1, -2.6, 1.7, 0.55, light)
   ctx.restore()
 }

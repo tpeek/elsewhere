@@ -172,3 +172,20 @@ main:has(.tank-admin) {
   background: #b5edff;
   color: #14131a;
 }
+
+.legacy {
+  overflow: hidden;
+}
+
+.legacy canvas {
+  top: 0;
+  left: 0;
+}
+
+.legacy h1,
+.legacy a,
+.legacy button,
+.legacy #message:not(:empty) {
+  background: #14131a;
+  border-color: #736f7a;
+}

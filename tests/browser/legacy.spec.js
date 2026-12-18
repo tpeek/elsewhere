@@ -1,0 +1,62 @@
+import { test, expect } from '@playwright/test'
+
+test('legacy gallery opens a live, pausable Jellyfish tank without modules or Path2D', async ({
+  page,
+}) => {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.addInitScript(() => {
+    window.Path2D = undefined
+    window.URLSearchParams = undefined
+    CanvasRenderingContext2D.prototype.ellipse = undefined
+  })
+  // Reproduce script selection in browsers that ignore modules and run nomodule.
+  await page.route(/\/(?:view\.html\?.*)?$/, async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text())
+      .replace(/<script type="module"[^>]*><\/script>/g, '')
+      .replace('script nomodule', 'script')
+    await route.fulfill({ response, body })
+  })
+  await page.goto('/')
+  await expect(page.locator('.gallery a:visible')).toHaveCount(1)
+  await page.locator('#jellyfish').click()
+  const canvas = page.locator('canvas')
+  await expect(canvas).toHaveAttribute('height', '192')
+  const image = () => canvas.evaluate((c) => c.toDataURL())
+  const first = await image()
+  await expect.poll(async () => (await image()) !== first).toBe(true)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  )
+  const still = await image()
+  await page.waitForTimeout(150)
+  expect((await image()) === still).toBe(true)
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expect(canvas).toHaveAttribute('width', '154')
+  await page.getByRole('button', { name: 'Play' }).click()
+  const rotated = await image()
+  await expect.poll(async () => (await image()) !== rotated).toBe(true)
+  await page.goto('/view.html?scene=afterlight')
+  await expect(page.getByRole('link', { name: 'Watch Jellyfish' })).toHaveAttribute(
+    'href',
+    '?scene=jellyfish',
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('link', { name: 'Watch Jellyfish' }).click()
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('modern Jellyfish skips both legacy scripts', async ({ page }) => {
+  const requests = []
+  page.on('request', (request) => {
+    if (request.url().includes('/legacy')) requests.push(request.url())
+  })
+  await page.goto('/view.html?scene=jellyfish')
+  await expect(page.locator('#play')).toBeVisible()
+  expect(requests).toEqual([])
+})

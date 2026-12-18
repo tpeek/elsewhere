@@ -245,3 +245,21 @@ footer::before {
   border-top: 1px solid #c6bdcc40;
   margin-bottom: 0.5rem;
 }
+
+.legacy .gallery a {
+  display: block;
+  max-width: 32rem;
+  margin: auto;
+  color: inherit;
+  font:
+    1.4rem Georgia,
+    serif;
+}
+
+.legacy .gallery a[hidden] {
+  display: none;
+}
+
+.legacy .gallery .thumb {
+  margin-bottom: 0.75rem;
+}

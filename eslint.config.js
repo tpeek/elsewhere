@@ -1,11 +1,19 @@
 import js from '@eslint/js'
 import globals from 'globals'
 export default [
-  { ignores: ['playwright-report/**', 'coverage/**', 'test-results/**', '.visual/**'] },
+  {
+    ignores: [
+      'public/legacy-tank.js',
+      'playwright-report/**',
+      'coverage/**',
+      'test-results/**',
+      '.visual/**',
+    ],
+  },
   js.configs.recommended,
   { languageOptions: { globals: globals.node } },
   {
-    files: ['public/**/*.js'],
+    files: ['public/**/*.js', 'tools/legacy/*.js'],
     languageOptions: {
       globals: {
         ...Object.fromEntries(Object.keys(globals.node).map((key) => [key, 'off'])),

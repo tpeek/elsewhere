@@ -6,8 +6,15 @@ let pending = 0
 let elapsed = 0
 let last
 let rendering = false
+let interval = 0
+let nextFrame = 0
 function tick(now) {
   pending = 0
+  if (interval && !paused && last !== undefined && now < nextFrame - 1) {
+    schedule(draw)
+    return
+  }
+  if (interval) nextFrame = now - nextFrame >= interval ? now + interval : nextFrame + interval
   if (!paused && last !== undefined) elapsed += Math.min(now - last, 50)
   last = now
   rendering = true
@@ -25,9 +32,11 @@ function refresh() {
   if (pending) cancelAnimationFrame(pending)
   pending = 0
   last = undefined
+  nextFrame = 0
   if (draw) schedule(draw)
 }
-export function connect(button, initiallyPaused = false) {
+export function connect(button, initiallyPaused = false, fps = 0) {
+  interval = fps ? 1000 / fps : 0
   paused ||= initiallyPaused
   const sync = () => {
     button.textContent = paused ? 'Play' : 'Pause'
