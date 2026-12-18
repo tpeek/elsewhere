@@ -22,6 +22,10 @@
 - [x] Give imported pieces stable URLs and restore keyboard focus on return.
 - [ ] Publish coverage for player logic and browser journeys in pull request summaries.
 
+## Zoom fractal
+
+- [ ] Explore a seamless loop through a self-similar Mandelbrot region. Keep the zoom moving inward without the visible crossfade between landmarks. Check for jumps in scale, rotation and color on both WebGL and the legacy Canvas renderer.
+
 ## Jellyfish · Pixel art
 
 Checked events are playable in the [finished tank](public/scenes/jellyfish.js). On localhost, expand Admin controls to try all events, including those still under review. The original ten are the fish school, whale, bubbles, glow, swarm, turtle, manta, crab, giant jelly and sunbeams.
