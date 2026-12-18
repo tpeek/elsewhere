@@ -165,6 +165,7 @@ test('legacy storm waits for Play before animating rain and lightning', async ({
   await expect(page.locator('#message')).toBeEmpty()
   await expect.poll(async () => (await frame()) !== first).toBe(true)
   await expect.poll(() => page.evaluate(() => window.bolts), { timeout: 10000 }).toBeGreaterThan(0)
+  await page.mouse.move(10, 10) // Reveal controls after the four-second idle timeout.
   await button.click()
   await page.setViewportSize({ width: 768, height: 1024 })
   await expect(canvas).toHaveAttribute('height', '1024')
@@ -366,6 +367,7 @@ test('legacy Afterlight flies and changes palettes with WebGL 1 alone', async ({
   await page.setViewportSize({ width: 768, height: 1024 })
   await expect(page.locator('#scene')).toHaveAttribute('height', '1024')
   await expect(page.locator('#scene')).toHaveAttribute('width', '768')
+  await page.mouse.move(10, 10) // Reveal controls after the four-second idle timeout.
   await page.locator('#play').click()
   await expect(page.locator('#play')).toHaveText('Play')
   expect(await page.locator('#scene').evaluate((c) => c.getContext('webgl').getError())).toBe(0)
