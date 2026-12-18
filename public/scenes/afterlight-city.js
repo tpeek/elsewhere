@@ -285,3 +285,20 @@ function cityBlock(cx, cz) {
   return a
 }
 export { campaigns, palettes, monochrome, cityBlock, box, S, rng }
+
+export const wrap = (v, n) => ((v % n) + n) % n
+export function airTaxis(a, t, z, emit = box) {
+  // Air taxis use the open street corridors, above the ground traffic.
+  for (let i = 0; i < 42; i++) {
+    let dir = i % 2 ? 1 : -1,
+      xx = ((i % 7) - 3) * 80 + dir * 4,
+      zz = z - 300 + wrap(i * 113 + t * dir * (18 + (i % 8)) - z, 1800),
+      yy = 36 + (i % 4) * 14 + Math.sin(t * 0.4 + i) * 0.7
+    emit(a, xx, yy, zz, 3.1, 1.2, 6.4, 0.09, 0.13, 0.19, 4)
+    emit(a, xx, yy + 0.8, zz + dir * 0.7, 2.1, 0.65, 2.8, 0.12, 0.28, 0.39, 4)
+    emit(a, xx, yy - 0.35, zz, 5.2, 0.25, 2.1, 0.08, 0.11, 0.15, 4)
+    emit(a, xx - 2.45, yy - 0.3, zz, 0.32, 0.22, 0.6, 1, 0.08, 0.05, 14)
+    emit(a, xx + 2.45, yy - 0.3, zz, 0.32, 0.22, 0.6, 0.08, 1, 0.55, 14)
+    emit(a, xx, yy - 0.65, zz - dir * 2.7, 1.7, 0.16, 0.3, 0.18, 0.65, 1, 1)
+  }
+}

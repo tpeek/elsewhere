@@ -310,6 +310,27 @@ test('legacy Afterlight flies and changes palettes with WebGL 1 alone', async ({
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.addInitScript(() => {
     window.Path2D = undefined
+    // The taxi directly ahead starts at x=4, y=78, z=39. Track its
+    // green wing light in the moving mesh independently of road traffic.
+    const proto = WebGLRenderingContext.prototype
+    const upload = proto.bufferData
+    proto.bufferData = function (target, data, usage) {
+      if (usage === this.STREAM_DRAW) {
+        for (let i = 0; i < data.length; i += 9) {
+          if (
+            data[i] > 6 &&
+            data[i] < 7 &&
+            data[i + 1] > 75 &&
+            data[i + 7] === 1 &&
+            data[i + 2] < 100
+          ) {
+            window.taxiDepth = data[i + 2]
+            break
+          }
+        }
+      }
+      return upload.call(this, target, data, usage)
+    }
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
       return type === 'webgl2' ? null : get.call(this, type, ...args)
@@ -324,12 +345,14 @@ test('legacy Afterlight flies and changes palettes with WebGL 1 alone', async ({
   await expect(palette.locator('option')).toHaveCount(8)
   const frame = async () =>
     (await page.screenshot({ clip: { x: 30, y: 160, width: 290, height: 310 } })).toString('base64')
+  await expect.poll(() => page.evaluate(() => window.taxiDepth)).toBeCloseTo(38.7, 1)
   const start = await frame()
   await palette.selectOption({ label: 'Black and White' })
   await expect.poll(async () => (await frame()) !== start).toBe(true)
   const still = await frame()
   await page.locator('#play').click()
   await expect.poll(async () => (await frame()) !== still).toBe(true)
+  await expect.poll(() => page.evaluate(() => window.taxiDepth)).toBeGreaterThan(38.7)
   await page.setViewportSize({ width: 768, height: 1024 })
   await expect(page.locator('#scene')).toHaveAttribute('height', '1024')
   await expect(page.locator('#scene')).toHaveAttribute('width', '768')

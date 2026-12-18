@@ -1,4 +1,13 @@
-import { campaigns, palettes, monochrome, cityBlock, box, S } from './afterlight-city.js'
+import {
+  airTaxis,
+  campaigns,
+  palettes,
+  monochrome,
+  cityBlock,
+  box,
+  S,
+  wrap,
+} from './afterlight-city.js'
 import { adaptiveResolution, postProcess } from './afterlight-effects.js'
 import { schedule } from './clock.js'
 const c = document.querySelector('#scene')
@@ -611,7 +620,6 @@ function frame(now) {
   gl.uniform3fv(gl.getUniformLocation(prog, 'eye'), e)
   gl.uniform1f(gl.getUniformLocation(prog, 'time'), t)
   let a = []
-  const wrap = (v, n) => ((v % n) + n) % n
   for (let i = 0; i < 210; i++) {
     let road = (i % 9) - 4,
       dir = i % 2 ? 1 : -1,
@@ -650,19 +658,7 @@ function frame(now) {
       )
     }
   }
-  // Air taxis use the open street corridors, above the ground traffic.
-  for (let i = 0; i < 42; i++) {
-    let dir = i % 2 ? 1 : -1,
-      xx = ((i % 7) - 3) * 80 + dir * 4,
-      zz = z - 300 + wrap(i * 113 + t * dir * (18 + (i % 8)) - z, 1800),
-      yy = 36 + (i % 4) * 14 + Math.sin(t * 0.4 + i) * 0.7
-    box(a, xx, yy, zz, 3.1, 1.2, 6.4, 0.09, 0.13, 0.19, 4)
-    box(a, xx, yy + 0.8, zz + dir * 0.7, 2.1, 0.65, 2.8, 0.12, 0.28, 0.39, 4)
-    box(a, xx, yy - 0.35, zz, 5.2, 0.25, 2.1, 0.08, 0.11, 0.15, 4)
-    box(a, xx - 2.45, yy - 0.3, zz, 0.32, 0.22, 0.6, 1, 0.08, 0.05, 14)
-    box(a, xx + 2.45, yy - 0.3, zz, 0.32, 0.22, 0.6, 0.08, 1, 0.55, 14)
-    box(a, xx, yy - 0.65, zz - dir * 2.7, 1.7, 0.16, 0.3, 0.18, 0.65, 1, 1)
-  }
+  airTaxis(a, t, z)
   // Passenger trains, cross traffic and sidewalk pedestrians.
   // World-space periodic trains: one direction per guideway, no camera-relative teleportation.
   for (let road = -4; road <= 4; road++)

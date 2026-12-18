@@ -1,5 +1,7 @@
 import {
+  airTaxis,
   campaigns,
+  wrap,
   cityBlock,
   palettes,
   monochrome,
@@ -274,7 +276,7 @@ function motion(time, height, distance) {
   gl.uniform1f(wet, raining ? 1 : 0)
   gl.uniform1f(snow, snowing ? 0.4 : 0)
   for (const car of cars) {
-    const z = (((car.start + car.speed * time - distance) % roadLength) + roadLength) % roadLength
+    const z = wrap(car.start + car.speed * time - distance, roadLength)
     const x = car.x
     flat(out, x - 0.9, 1.5, z, 1.8, 4, [0.12, 0.14, 0.18])
     const lamps = car.speed > 0 ? [1, 0.08, 0.03] : [1, 0.9, 0.7]
@@ -287,6 +289,37 @@ function motion(time, height, distance) {
       ])
     }
   }
+  // Traffic is drawn in camera-relative coordinates. Keep the original flight
+  // paths and draw only the three faces of each part facing the camera.
+  airTaxis(out, time, distance, (vertices, x, y, worldZ, w, h, d, r, g, b) => {
+    const z = worldZ - distance
+    if (z + d / 2 < 2 || z - d / 2 > 910) return
+    const left = x - w / 2,
+      right = x + w / 2,
+      top = y + h / 2,
+      bottom = y - h / 2,
+      near = z - d / 2,
+      far = z + d / 2
+    const color = [r, g, b]
+    const side = x < 0 ? right : left
+    flat(vertices, left, height >= y ? top : bottom, near, w, d, color)
+    quad(
+      vertices,
+      [left, top, near],
+      [right, top, near],
+      [right, bottom, near],
+      [left, bottom, near],
+      color,
+    )
+    quad(
+      vertices,
+      [side, top, near],
+      [side, top, far],
+      [side, bottom, far],
+      [side, bottom, near],
+      color,
+    )
+  })
   if (raining || snowing)
     for (const [a, b, c] of drops) {
       const z = 4 + c * 26
