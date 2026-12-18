@@ -45,8 +45,8 @@ test('the homepage footer links to projects, GitHub and Ko-fi', async ({ page })
     'href',
     'https://github.com/tpeek/elsewhere',
   )
-  await expect(footer.getByRole('link', { name: 'Buy me a coffee' })).toHaveAttribute(
-    'href',
-    'https://ko-fi.com/tpeek',
-  )
+  const coffee = footer.getByRole('link', { name: 'Buy me a coffee' })
+  await expect(coffee).toHaveText('☕')
+  await expect(coffee).toHaveAttribute('title', 'Buy me a coffee')
+  await expect(coffee).toHaveAttribute('href', 'https://ko-fi.com/tpeek')
 })
