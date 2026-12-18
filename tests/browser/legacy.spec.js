@@ -262,6 +262,8 @@ for (const mode of ['WebGL', 'Software']) {
     if (gpu) {
       await expect(earth).toHaveAttribute('width', '768')
       await expect(earth).toHaveAttribute('height', '486')
+      // Check texture setup and the first draw on the WebGL 1 path.
+      expect(await earth.evaluate((c) => c.getContext('webgl').getError())).toBe(0)
     }
     const frame = () =>
       gpu

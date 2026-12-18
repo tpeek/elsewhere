@@ -31,17 +31,16 @@ export const fragment = `
   varying vec2 uv;
   uniform vec3 sun;
   uniform float cloudOffset;
-  uniform sampler2D dayMap, nightMap, cloudMap;
+  uniform sampler2D dayMap, nightMap, cloudMap, detailMap;
   float hash(vec2 cell) {
     vec3 h = fract(cell.xyx*vec3(.1031,.1030,.0973));
     h += dot(h,h.yzx+33.33);
     return fract((h.x+h.y)*h.z);
   }
+  // Integer longitude cycles keep the seam closed. Each layer uses a
+  // different orientation so the grid of the noise texture does not show.
   float wisps(vec2 point) {
-    vec2 cell = floor(point), f = fract(point);
-    f = f*f*(3.-2.*f);
-    return mix(mix(hash(cell),hash(cell+vec2(1.,0.)),f.x),
-               mix(hash(cell+vec2(0.,1.)),hash(cell+1.),f.x),f.y);
+    return texture2D(detailMap,point).r - .5;
   }
   void main() {
     vec3 dir = normalize(ray);
@@ -64,9 +63,14 @@ export const fragment = `
       float water = 1.-smoothstep(.028,.085,max(land.r,max(land.g,land.b)));
       land = mix(land,vec3(.09,.23,.34),water);
       vec2 cloudUV = p+vec2(cloudOffset,0.);
-      float density = texture2D(cloudMap,cloudUV).r;
-      float detail = wisps(cloudUV*vec2(4800.,2400.));
-      float cloud = smoothstep(.16,.9,density+.37*(detail-.5));
+      vec2 q = cloudUV*vec2(1.,.5);
+      float broad = wisps(mat2(10.,6.,-6.,10.)*q);
+      float mid = wisps(mat2(-12.,25.,-25.,-12.)*q);
+      float fine = wisps(mat2(51.,-32.,32.,51.)*q);
+      float edge = wisps(mat2(76.,93.,-93.,76.)*q);
+      float density = texture2D(cloudMap,cloudUV+vec2(mid,fine)*vec2(.00042,.00084)).r;
+      float detail = .13*broad+.17*mid+.14*fine+.08*edge;
+      float cloud = smoothstep(.16,.9,density+detail);
       vec3 lit = mix(land,vec3(.96,.93,.88),cloud)*(.54+.46*max(mu,0.));
       float city = smoothstep(.2,.74,texture2D(nightMap,p).r);
       vec3 night = lit*vec3(.035,.05,.085)+vec3(1.,.68,.29)*city*(1.-.75*cloud);
