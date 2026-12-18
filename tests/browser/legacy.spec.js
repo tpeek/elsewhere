@@ -315,8 +315,14 @@ test('legacy Afterlight flies and changes palettes with WebGL 1 alone', async ({
     const proto = WebGLRenderingContext.prototype
     const upload = proto.bufferData
     proto.bufferData = function (target, data, usage) {
+      if (usage === this.STATIC_DRAW) {
+        for (let i = 0; i < data.length; i += 12) {
+          if (data[i + 5] === 0 && data[i + 11] !== 0) window.hasCornerGlow = true
+          if (data[i + 5] === 4 && Math.abs(data[i + 4]) >= 4) window.hasGridPanel = true
+        }
+      }
       if (usage === this.STREAM_DRAW) {
-        for (let i = 0; i < data.length; i += 9) {
+        for (let i = 0; i < data.length; i += 12) {
           if (
             data[i] > 6 &&
             data[i] < 7 &&
@@ -346,6 +352,10 @@ test('legacy Afterlight flies and changes palettes with WebGL 1 alone', async ({
   const frame = async () =>
     (await page.screenshot({ clip: { x: 30, y: 160, width: 290, height: 310 } })).toString('base64')
   await expect.poll(() => page.evaluate(() => window.taxiDepth)).toBeCloseTo(38.7, 1)
+  expect(await page.evaluate(() => [window.hasCornerGlow, window.hasGridPanel])).toEqual([
+    true,
+    true,
+  ])
   const start = await frame()
   await palette.selectOption({ label: 'Black and White' })
   await expect.poll(async () => (await frame()) !== start).toBe(true)

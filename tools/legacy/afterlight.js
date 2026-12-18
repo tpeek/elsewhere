@@ -45,6 +45,8 @@ shader(
 attribute vec3 position;
 attribute vec3 material;
 attribute vec3 tint;
+attribute vec3 facade;
+varying mediump vec3 wall;
 uniform float aspect, altitude, offset;
 varying mediump vec3 uv;
 varying lowp vec3 color;
@@ -54,6 +56,7 @@ void main(){
   float depth = .99083*p.z-.13511*p.y;
   gl_Position=vec4(-1.945*p.x/aspect,1.945*(.99083*p.y+.13511*p.z),depth*1.004-4.01,depth);
   uv=material;
+  wall=facade;
   color=tint;
   haze=smoothstep(0.,910.,depth);
 }`,
@@ -64,14 +67,35 @@ shader(
 precision mediump float;
 uniform sampler2D windows, signs;
 uniform mat3 grade;
-uniform float snow, wet;
+uniform float snow, wet, panelPhase;
+varying vec3 wall;
 varying vec3 uv;
 varying lowp vec3 color;
 varying float haze;
 void main(){
   vec3 light=color;
-  if(uv.z<.5) light+=texture2D(windows,uv.xy).rgb;
+  if(uv.z<.5) {
+    light+=texture2D(windows,uv.xy).rgb;
+    // Signed style selects cool or warm light. Fade distant edges to avoid shimmer.
+    float style=abs(wall.z);
+    if(style>.5){
+      vec2 edge=vec2(wall.x,1.-wall.x);
+      vec2 dist=style>1.5 && style<2.5 ? (edge-.075)*17. : edge*9.;
+      vec2 glow=exp(-dist*dist);
+      vec3 cool=vec3(.08,.38,.56), warm=vec3(.57,.25,.065);
+      vec3 tint=wall.z>0. ? cool : warm;
+      vec3 wash=style>3.5 ? cool*glow.x+warm*glow.y : tint*(glow.x+glow.y);
+      float power=style>2.5 && style<3.5 ? .10+.95*wall.y*wall.y : .70;
+      light+=wash*power*smoothstep(0.,.12,wall.y)*(1.-smoothstep(.12,.65,haze));
+    }
+  }
   else if(uv.z<1.5) light=texture2D(signs,uv.xy).rgb;
+  else if(uv.z>3.5) {
+    // Illuminated panels have pulsing rows of cells, separate from printed signs.
+    vec2 f=fract(uv.xy*vec2(.4,1.4));
+    vec2 cell=step(vec2(.13,.2),f)*step(f,vec2(.84,.8));
+    light*=.2+cell.x*cell.y*(1.5+.4*sin(panelPhase+floor(uv.y)));
+  }
   else if(uv.z>2.5) light+=vec3(.16,.19,.23)*snow+vec3(.02,.035,.06)*wet;
   gl_FragColor=vec4(grade*mix(light,vec3(.072,.108,.17),haze),1.);
 }`,
@@ -86,7 +110,8 @@ const altitude = uniform('altitude')
 const grade = uniform('grade')
 const wet = uniform('wet')
 const snow = uniform('snow')
-const attributes = ['position', 'material', 'tint'].map((name) =>
+const panelPhase = uniform('panelPhase')
+const attributes = ['position', 'material', 'tint', 'facade'].map((name) =>
   gl.getAttribLocation(program, name),
 )
 for (const index of attributes) gl.enableVertexAttribArray(index)
@@ -145,16 +170,28 @@ texture('signs', 1, 1024, 512, (c) => {
 
 // Expand the shared boxes into just the faces visible from the flight corridor.
 // UVs, material type and tint are interleaved, so each block takes one draw.
-function quad(out, a, b, c, d, color, kind = 2, u = 0, v = 0, w = 0, h = 0) {
-  function point(p, x, y) {
-    out.push(p[0], p[1], p[2], x, y, kind, color[0], color[1], color[2])
+const stride = 12
+function quad(out, a, b, c, d, color, kind = 2, u = 0, v = 0, w = 0, h = 0, style = 0) {
+  function point(p, s, t) {
+    const panel = kind === 4
+    const x = panel ? (s - 0.5) * w : u + s * w
+    const y = panel ? (0.5 - t) * h : v + t * h
+    out.push(p[0], p[1], p[2], x, y, kind, color[0], color[1], color[2], s, 1 - t, style)
   }
-  point(a, u, v)
-  point(b, u + w, v)
-  point(c, u + w, v + h)
-  point(a, u, v)
-  point(c, u + w, v + h)
-  point(d, u, v + h)
+  point(a, 0, 0)
+  point(b, 1, 0)
+  point(c, 1, 1)
+  point(a, 0, 0)
+  point(c, 1, 1)
+  point(d, 0, 1)
+}
+
+// Choose a stable style once per building, outside the fragment shader.
+function cornerStyle(x, z) {
+  const random = rng(Math.floor(x * 0.1) + 91, Math.floor(z * 0.1) + 37)
+  const style = Math.floor(random() * 10)
+  if (style >= 4) return 0
+  return (style + 1) * (random() < 0.55 ? 1 : -1)
 }
 function flat(out, x, y, z, w, d, color, kind = 2) {
   quad(out, [x, y, z], [x + w, y, z], [x + w, y, z + d], [x, y, z + d], color, kind)
@@ -176,11 +213,12 @@ function block(cx, cz) {
       far = z + d / 2,
       top = y + h / 2,
       bottom = y - h / 2
-    const color = [r, g, b]
-    const kind = building ? 0 : ad ? 1 : 2
+    const color = k === 1 ? [r * 2.8, g * 2.8, b * 2.8] : [r, g, b]
+    const style = building ? cornerStyle(x, z) : 0
+    const kind = building ? 0 : ad ? 1 : k === 3 ? 4 : 2
     const u = ad ? ((k - 100) % 8) / 8 + 0.001 : Math.abs(x % 31) / 32
     const v = ad ? Math.floor((k - 100) / 8) / 8 + 0.002 : Math.abs(z % 31) / 32
-    const dv = ad ? 0.121 : Math.max(1, Math.round(h / 3.6)) / 32
+    const dv = k === 3 ? h : ad ? 0.121 : Math.max(1, Math.round(h / 3.6)) / 32
     if (!ad)
       flat(
         out,
@@ -189,7 +227,7 @@ function block(cx, cz) {
         near,
         w,
         d,
-        building ? [0.058, 0.074, 0.1] : color,
+        building ? [0.058, 0.074, 0.1] : k === 3 ? [r * 0.2, g * 0.2, b * 0.2] : color,
         building || k === 2 ? 3 : 2,
       )
     if (h < 0.5 || k === 2) continue
@@ -204,8 +242,9 @@ function block(cx, cz) {
         kind,
         u,
         v,
-        ad ? 0.123 : Math.round(w / 3.1) / 32,
+        k === 3 ? w : ad ? 0.123 : Math.round(w / 3.1) / 32,
         dv,
+        style,
       )
     if (!ad || d > w) {
       const side = x < 0 ? right : l
@@ -221,19 +260,21 @@ function block(cx, cz) {
         kind,
         u,
         v,
-        ad ? 0.123 : Math.round(d / 3.1) / 32,
+        k === 3 ? d : ad ? 0.123 : Math.round(d / 3.1) / 32,
         dv,
+        style,
       )
     }
   }
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW)
-  return { buffer, count: out.length / 9 }
+  return { buffer, count: out.length / stride }
 }
 function draw(buffer, count) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  for (let i = 0; i < 3; i++) gl.vertexAttribPointer(attributes[i], 3, gl.FLOAT, false, 36, i * 12)
+  for (let i = 0; i < attributes.length; i++)
+    gl.vertexAttribPointer(attributes[i], 3, gl.FLOAT, false, stride * 4, i * 12)
   gl.drawArrays(gl.TRIANGLES, 0, count)
 }
 
@@ -273,6 +314,7 @@ function motion(time, height, distance) {
   }
   const raining = minute % 10 === rainMinute,
     snowing = minute % 10 === snowMinute
+  gl.uniform1f(panelPhase, (time * 0.7) % (2 * Math.PI))
   gl.uniform1f(wet, raining ? 1 : 0)
   gl.uniform1f(snow, snowing ? 0.4 : 0)
   for (const car of cars) {
@@ -341,7 +383,7 @@ function motion(time, height, distance) {
     }
   gl.bindBuffer(gl.ARRAY_BUFFER, moving)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STREAM_DRAW)
-  return out.length / 9
+  return out.length / stride
 }
 
 function resize() {
