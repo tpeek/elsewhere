@@ -1,9 +1,15 @@
 import { connect } from '../../public/scenes/clock.js'
 
 const play = document.getElementById('play')
-connect(play, false, 24)
+const lightning = document.body.classList.contains('lightning')
+const message = document.getElementById('message')
+connect(play, lightning, 24)
 play.hidden = false
-document.getElementById('message').textContent = ''
+message.textContent = lightning ? 'This scene contains lightning flashes.' : ''
+if (lightning)
+  play.addEventListener('click', () => {
+    message.textContent = ''
+  })
 let timer
 function reveal() {
   document.body.classList.remove('idle')

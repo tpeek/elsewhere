@@ -13,7 +13,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   })
   await useLegacyScripts(page)
   await page.goto('/')
-  await expect(page.locator('.gallery a:visible')).toHaveCount(2)
+  await expect(page.locator('.gallery a:visible')).toHaveCount(3)
   await page.locator('#jellyfish').click()
   const canvas = page.locator('canvas')
   await expect(canvas).toHaveAttribute('height', '384')
@@ -120,5 +120,47 @@ test('legacy snow animates without modern canvas paths and fits both orientation
   await page.locator('#play').click()
   const next = await frame()
   await expect.poll(async () => (await frame()) !== next).toBe(true)
+  expect(errors).toEqual([])
+})
+
+test('legacy storm waits for Play before animating rain and lightning', async ({ page }) => {
+  await useLegacyScripts(page)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => {
+    const proto = CanvasRenderingContext2D.prototype
+    proto.ellipse = undefined
+    const stroke = proto.stroke
+    window.bolts = 0
+    proto.stroke = function (...args) {
+      if (this.shadowBlur > 0) window.bolts++
+      return stroke.apply(this, args)
+    }
+  })
+  await page.goto('/')
+  await page.locator('#antigravity-thunderstorm').click()
+  const button = page.locator('#play')
+  await expect(button).toHaveText('Play')
+  await expect(page.locator('#message')).toContainText('lightning flashes')
+  const canvas = page.locator('canvas')
+  await expect(canvas).toHaveAttribute('width', '1024')
+  await expect
+    .poll(() => canvas.evaluate((c) => c.getContext('2d').getImageData(20, 20, 1, 1).data[3]))
+    .toBe(255)
+  const frame = () => canvas.evaluate((c) => c.toDataURL())
+  const first = await frame()
+  await page.waitForTimeout(200)
+  expect((await frame()) === first).toBe(true)
+  expect(await page.evaluate(() => window.bolts)).toBe(0)
+  await button.click()
+  await expect(page.locator('#message')).toBeEmpty()
+  await expect.poll(async () => (await frame()) !== first).toBe(true)
+  await expect.poll(() => page.evaluate(() => window.bolts), { timeout: 10000 }).toBeGreaterThan(0)
+  await button.click()
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expect(canvas).toHaveAttribute('height', '1024')
+  await expect(button).toHaveText('Play')
   expect(errors).toEqual([])
 })

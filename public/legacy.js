@@ -7,6 +7,12 @@
       script: 'legacy-tank.js',
       description: 'Jellyfish drifting above a reef',
     },
+    'antigravity-thunderstorm': {
+      title: 'Thunderstorm over a landscape',
+      script: 'legacy-storm.js',
+      description: 'Storm clouds, slanted rain and branching lightning over distant ridges',
+      lightning: true,
+    },
     'antigravity-snowy-streetlamp': {
       title: 'Snowy streetlamp',
       script: 'legacy-snow.js',
@@ -33,6 +39,7 @@
     return
   }
   var scene = scenes[id]
+  if (scene.lightning) document.body.classList.add('lightning')
   document.title = scene.title + ' · Elsewhere'
   document.querySelector('h1').textContent = scene.title
   document.getElementById('scene').setAttribute('aria-label', scene.description)

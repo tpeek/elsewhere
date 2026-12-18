@@ -70,6 +70,6 @@ Only top-level visits on the published GitHub Pages site send a low-priority ima
 
 ### Legacy scenes
 
-Run `npm run build:legacy` to generate separate ES5 scripts for Jellyfish and Snowy streetlamp. Both `npm run dev` and GitHub Pages run this step automatically. Restart the dev server after editing the scene or legacy drawing helpers.
+Run `npm run build:legacy` to generate separate ES5 scripts for Jellyfish, Snowy streetlamp and Thunderstorm over a landscape. Both `npm run dev` and GitHub Pages run this step automatically. Restart the dev server after editing the scene or legacy drawing helpers.
 
-Browsers without module support use the existing gallery and `view.html?scene=jellyfish` URLs. Jellyfish uses the modern 420-row target. Snowy streetlamp uses one canvas pixel per CSS pixel, caches the street background and animates 120 flakes. Both target up to 24 frames per second. The browser tests simulate script selection and missing canvas APIs. Check animation speed, touch controls and rotation on an actual iOS 9 device as well.
+Browsers without module support use the existing gallery and `view.html?scene=jellyfish` URLs. Jellyfish uses the modern 420-row target. Snowy streetlamp uses one canvas pixel per CSS pixel, caches the street background and animates 120 flakes. Thunderstorm renders the sky at half resolution and starts paused with a lightning warning. All three target up to 24 frames per second. The browser tests simulate script selection and missing canvas APIs. Check animation speed, touch controls and rotation on an actual iOS 9 device as well.
