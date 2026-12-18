@@ -234,24 +234,6 @@ footer {
   padding-top: 0;
 }
 
-footer .coffee {
-  border: 1px solid;
-  border-radius: 2rem;
-  padding: 0 1rem;
-  color: #ffcc91;
-  text-decoration: none;
-}
-
-footer .coffee::before {
-  content: '☕' / '';
-  margin-right: 0.5rem;
-}
-
-footer .coffee:hover {
-  background: #ffcc91;
-  color: #14131a;
-}
-
 footer::before {
   content: '';
   width: 100%;
