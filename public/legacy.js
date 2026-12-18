@@ -1,29 +1,46 @@
 // Classic script selected by browsers without module support.
 ;(function () {
   document.body.classList.add('legacy')
-  var card = document.getElementById('jellyfish')
-  if (card) {
+  var scenes = {
+    jellyfish: {
+      title: 'Jellyfish',
+      script: 'legacy-tank.js',
+      description: 'Jellyfish drifting above a reef',
+    },
+    'antigravity-snowy-streetlamp': {
+      title: 'Snowy streetlamp',
+      script: 'legacy-snow.js',
+      description: 'Snow falling through the warm glow of a streetlamp',
+    },
+  }
+  function supported(id) {
+    return Object.prototype.hasOwnProperty.call(scenes, id)
+  }
+  if (document.querySelector('.gallery')) {
     var cards = document.querySelectorAll('.gallery a')
-    for (var i = 0; i < cards.length; i++) cards[i].hidden = cards[i] !== card
+    for (var i = 0; i < cards.length; i++) cards[i].hidden = !supported(cards[i].id)
     return
   }
   var message = document.getElementById('message')
-  if (/[?&]scene=/.test(location.search) && !/[?&]scene=jellyfish(&|$)/.test(location.search)) {
-    message.textContent = 'Only Jellyfish is available in this browser. '
+  var match = /[?&]scene=([^&]*)/.exec(location.search)
+  var id = match ? match[1] : 'jellyfish'
+  if (!supported(id)) {
+    message.textContent = 'This scene is unavailable in this browser. '
     var link = document.createElement('a')
     link.href = '?scene=jellyfish'
     link.textContent = 'Watch Jellyfish'
     message.appendChild(link)
     return
   }
-  document.title = 'Jellyfish · Elsewhere'
-  document.querySelector('h1').textContent = 'Jellyfish'
-  document.getElementById('scene').setAttribute('aria-label', 'Jellyfish drifting above a reef')
-  message.textContent = 'Loading Jellyfish…'
+  var scene = scenes[id]
+  document.title = scene.title + ' · Elsewhere'
+  document.querySelector('h1').textContent = scene.title
+  document.getElementById('scene').setAttribute('aria-label', scene.description)
+  message.textContent = 'Loading ' + scene.title + '…'
   var script = document.createElement('script')
-  script.src = 'legacy-tank.js'
+  script.src = scene.script
   script.onerror = function () {
-    message.textContent = 'Jellyfish could not load. Please refresh the page.'
+    message.textContent = scene.title + ' could not load. Please refresh the page.'
   }
   document.body.appendChild(script)
 })()

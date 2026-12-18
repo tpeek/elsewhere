@@ -5,28 +5,38 @@ import ts from 'typescript'
 import { parse } from 'acorn'
 
 // Keep the modern catalog, dynamic imports and local admin panel out of the player.
-const bundle = await rollup({
-  input: 'tools/legacy/player.js',
-  plugins: [
-    {
-      name: 'legacy-tank',
-      load(id) {
-        if (id === resolve('public/collection.js')) return 'export const local = false'
-        if (id === resolve('public/scenes/tank-drawing.js'))
-          return "export * from '../../tools/legacy/drawing.js'"
-      },
-    },
-  ],
-})
-const { output } = await bundle.generate({ format: 'iife' })
-await bundle.close()
-const { outputText } = ts.transpileModule(output[0].code, {
-  compilerOptions: {
-    target: ts.ScriptTarget.ES5,
-    module: ts.ModuleKind.None,
-    removeComments: true,
-  },
-})
 parse(await readFile('public/legacy.js', 'utf8'), { ecmaVersion: 5 })
-parse(outputText, { ecmaVersion: 5 })
-await writeFile('public/legacy-tank.js', outputText)
+for (const [name, scene] of Object.entries({
+  tank: 'jellyfish',
+  snow: 'antigravity/snowy-streetlamp',
+})) {
+  const bundle = await rollup({
+    input: 'legacy-entry',
+    plugins: [
+      {
+        name: 'legacy-player',
+        resolveId(id) {
+          if (id === 'legacy-entry') return resolve('tools/legacy/entry.js')
+        },
+        load(id) {
+          if (id === resolve('tools/legacy/entry.js'))
+            return `import '../../public/scenes/${scene}.js'; import './player.js'`
+          if (id === resolve('public/collection.js')) return 'export const local = false'
+          if (id === resolve('public/scenes/tank-drawing.js'))
+            return "export * from '../../tools/legacy/drawing.js'"
+        },
+      },
+    ],
+  })
+  const { output } = await bundle.generate({ format: 'iife' })
+  await bundle.close()
+  const { outputText } = ts.transpileModule(output[0].code, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES5,
+      module: ts.ModuleKind.None,
+      removeComments: true,
+    },
+  })
+  parse(outputText, { ecmaVersion: 5 })
+  await writeFile(`public/legacy-${name}.js`, outputText)
+}

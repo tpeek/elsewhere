@@ -13,7 +13,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   })
   await useLegacyScripts(page)
   await page.goto('/')
-  await expect(page.locator('.gallery a:visible')).toHaveCount(1)
+  await expect(page.locator('.gallery a:visible')).toHaveCount(2)
   await page.locator('#jellyfish').click()
   const canvas = page.locator('canvas')
   await expect(canvas).toHaveAttribute('height', '384')
@@ -89,3 +89,36 @@ for (const legacy of [true, false]) {
     },
   )
 }
+
+test('legacy snow animates without modern canvas paths and fits both orientations', async ({
+  page,
+}) => {
+  await useLegacyScripts(page)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'devicePixelRatio', { value: 2 })
+    CanvasRenderingContext2D.prototype.roundRect = undefined
+    CanvasRenderingContext2D.prototype.ellipse = undefined
+  })
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto('/')
+  await page.locator('#antigravity-snowy-streetlamp').click()
+  await expect(page.locator('h1')).toHaveText('Snowy streetlamp')
+  const canvas = page.locator('canvas')
+  await expect(canvas).toHaveAttribute('width', '1024')
+  const frame = () => canvas.evaluate((c) => c.toDataURL())
+  const first = await frame()
+  await expect.poll(async () => (await frame()) !== first).toBe(true)
+  await page.locator('#play').click()
+  await expect(page.locator('#play')).toHaveText('Play')
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expect(canvas).toHaveAttribute('height', '1024')
+  await expect
+    .poll(() => canvas.evaluate((c) => c.getContext('2d').getImageData(369, 287, 1, 1).data[0]))
+    .toBeGreaterThan(180)
+  await page.locator('#play').click()
+  const next = await frame()
+  await expect.poll(async () => (await frame()) !== next).toBe(true)
+  expect(errors).toEqual([])
+})

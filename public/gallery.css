@@ -249,7 +249,7 @@ footer::before {
 .legacy .gallery a {
   display: block;
   max-width: 32rem;
-  margin: auto;
+  margin: 0 auto 2rem;
   color: inherit;
   font:
     1.4rem Georgia,

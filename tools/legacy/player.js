@@ -1,5 +1,4 @@
 import { connect } from '../../public/scenes/clock.js'
-import '../../public/scenes/jellyfish.js'
 
 const play = document.getElementById('play')
 connect(play, false, 24)

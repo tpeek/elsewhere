@@ -15,7 +15,7 @@ function tick(now) {
     return
   }
   if (interval) nextFrame = now - nextFrame >= interval ? now + interval : nextFrame + interval
-  if (!paused && last !== undefined) elapsed += Math.min(now - last, 50)
+  if (!paused && last !== undefined) elapsed += Math.min(now - last, interval ? 250 : 50)
   last = now
   rendering = true
   try {

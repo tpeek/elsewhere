@@ -3,7 +3,7 @@ import globals from 'globals'
 export default [
   {
     ignores: [
-      'public/legacy-tank.js',
+      'public/legacy-*.js',
       'playwright-report/**',
       'coverage/**',
       'test-results/**',
