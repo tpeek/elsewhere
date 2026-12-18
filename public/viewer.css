@@ -193,3 +193,9 @@ main:has(.tank-admin) {
 .legacy .orbit-earth {
   object-fit: cover;
 }
+
+.legacy .controls select {
+  background: #14131a;
+  border-color: #736f7a;
+  margin-left: 0.5rem;
+}

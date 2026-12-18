@@ -13,7 +13,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   })
   await useLegacyScripts(page)
   await page.goto('/')
-  await expect(page.locator('.gallery a:visible')).toHaveCount(5)
+  await expect(page.locator('.gallery a:visible')).toHaveCount(6)
   await page.locator('#jellyfish').click()
   const canvas = page.locator('canvas')
   await expect(canvas).toHaveAttribute('height', '384')
@@ -33,7 +33,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   await page.getByRole('button', { name: 'Play' }).click()
   const rotated = await image()
   await expect.poll(async () => (await image()) !== rotated).toBe(true)
-  await page.goto('/view.html?scene=afterlight')
+  await page.goto('/view.html?scene=unknown')
   await expect(page.getByRole('link', { name: 'Watch Jellyfish' })).toHaveAttribute(
     'href',
     '?scene=jellyfish',
@@ -296,4 +296,43 @@ test('legacy Orbit reports startup errors instead of waiting indefinitely', asyn
   await page.goto('/view.html?scene=codex-space-station-window')
   await expect(page.locator('#message')).toContainText('Orbit test failure')
   await expect(page.locator('#play')).toBeHidden()
+})
+
+test('legacy Afterlight flies and changes palettes with WebGL 1 alone', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Requires a WebGL context')
+  await useLegacyScripts(page)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.addInitScript(() => {
+    window.Path2D = undefined
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : get.call(this, type, ...args)
+    }
+  })
+  await page.goto('/')
+  await page.locator('#afterlight').click()
+  await expect(page.locator('#play')).toHaveText('Play')
+  await expect(page.locator('#scene')).toHaveAttribute('width', '768')
+  const palette = page.getByRole('combobox', { name: 'City color scheme' })
+  await expect(palette.locator('option')).toHaveCount(8)
+  const frame = async () =>
+    (await page.screenshot({ clip: { x: 30, y: 160, width: 290, height: 310 } })).toString('base64')
+  const start = await frame()
+  await palette.selectOption({ label: 'Black and White' })
+  await expect.poll(async () => (await frame()) !== start).toBe(true)
+  const still = await frame()
+  await page.locator('#play').click()
+  await expect.poll(async () => (await frame()) !== still).toBe(true)
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expect(page.locator('#scene')).toHaveAttribute('height', '768')
+  await page.locator('#play').click()
+  await expect(page.locator('#play')).toHaveText('Play')
+  expect(await page.locator('#scene').evaluate((c) => c.getContext('webgl').getError())).toBe(0)
+  expect(errors).toEqual([])
 })

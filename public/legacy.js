@@ -2,6 +2,11 @@
 ;(function () {
   document.body.classList.add('legacy')
   var scenes = {
+    afterlight: {
+      title: 'Afterlight',
+      script: 'legacy-afterlight.js',
+      description: 'Fly over a city at night through neon signs, traffic, rain and snow',
+    },
     jellyfish: {
       title: 'Jellyfish',
       script: 'legacy-tank.js',

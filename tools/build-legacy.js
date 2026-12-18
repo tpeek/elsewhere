@@ -23,6 +23,7 @@ validateLegacy(await readFile('public/legacy.js', 'utf8'))
 // Keep the modern catalog, dynamic imports and local admin panel out of the player.
 for (const [name, scene] of Object.entries({
   tank: 'jellyfish',
+  afterlight: 'afterlight',
   orbit: 'codex/space-station-window',
   fractal: 'antigravity/infinite-fractal-zoom',
   storm: 'antigravity/thunderstorm',
@@ -39,6 +40,8 @@ for (const [name, scene] of Object.entries({
         load(id) {
           if (id === resolve('tools/legacy/entry.js'))
             return `import '../../public/scenes/${scene}.js'; import './player.js'`
+          if (id === resolve('public/scenes/afterlight.js'))
+            return "import '../../tools/legacy/afterlight.js'"
           if (id === resolve('public/scenes/codex/orbit-shader.js'))
             return "export * from '../../../tools/legacy/orbit-shader.js'"
           if (id === resolve('public/collection.js')) return 'export const local = false'
