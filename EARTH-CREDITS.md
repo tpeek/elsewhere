@@ -6,4 +6,4 @@ Night texture: [NASA/Goddard Space Flight Center Scientific Visualization Studio
 
 Cloud texture: [Daily Cloud Maps](https://github.com/matteason/daily-cloud-maps), NASA-derived cloud imagery for July 27, 2022. The alpha channel was converted to grayscale and resized.
 
-Global textures and eight regional tiles are stored in public/scenes/earth as JPEGs. The legacy player uses 2048 × 1024 copies of the day and cloud maps in public/scenes/earth/legacy and shares the existing night map. The simulation uses historical composites.
+Global textures and eight regional tiles are stored in public/scenes/earth as JPEGs. The legacy player uses 1024 × 512 copies of the day, night and cloud maps in public/scenes/earth/legacy. The simulation uses historical composites.

@@ -251,16 +251,27 @@ for (const mode of ['WebGL', 'Software']) {
     })
     await expect(page.locator('#play')).toHaveText('Play')
     expect(maps.sort()).toEqual([
-      '/scenes/earth/legacy/clouds.jpg',
-      '/scenes/earth/legacy/day.jpg',
-      '/scenes/earth/night.jpg',
+      '/scenes/earth/legacy/clouds-1k.jpg',
+      '/scenes/earth/legacy/day-1k.jpg',
+      '/scenes/earth/legacy/night-1k.jpg',
     ])
     const canvas = page.locator('#scene')
+    const gpu = mode === 'WebGL'
+    const earth = page.locator('.orbit-earth')
+    await expect(earth).toHaveCount(gpu ? 1 : 0)
+    if (gpu) {
+      await expect(earth).toHaveAttribute('width', '480')
+      await expect(earth).toHaveAttribute('height', '304')
+    }
     const frame = () =>
-      canvas.evaluate((c) => {
-        const ctx = c.getContext('2d')
-        return Array.from(ctx.getImageData(c.width / 2, c.height / 2, 1, 120).data).join(',')
-      })
+      gpu
+        ? page
+            .screenshot({ clip: { x: 400, y: 360, width: 200, height: 160 } })
+            .then((bytes) => bytes.toString('base64'))
+        : canvas.evaluate((c) => {
+            const ctx = c.getContext('2d')
+            return Array.from(ctx.getImageData(c.width / 2, c.height / 2, 1, 120).data).join(',')
+          })
     const first = await frame()
     await page.locator('#play').click()
     await expect.poll(async () => (await frame()) !== first).toBe(true)

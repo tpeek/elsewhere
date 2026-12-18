@@ -114,6 +114,12 @@ import { mount } from './ambient.js'
     }
     const sunlit = hardware(false),
       shadow = hardware(true)
+    const legacy = document.body.classList.contains('legacy')
+    let paintedLight = -1
+    if (legacy)
+      window.addEventListener('resize', () => {
+        paintedLight = -1
+      })
     let second = -1
     const readout = document.getElementById('orbit-readout')
     const rendererLabel = document.getElementById('renderer-mode')
@@ -148,11 +154,17 @@ import { mount } from './ambient.js'
       const orbit = MeanwhileEarth.orbit(t)
       const sun = MeanwhileEarth.sunDot(orbit, t)
       const light = Math.max(0, Math.min(1, (sun + 0.12) / 0.28))
-      c.drawImage(sunlit, 0, 0)
-      if (light < 1) {
-        c.globalAlpha = 1 - light
-        c.drawImage(shadow, 0, 0)
-        c.globalAlpha = 1
+      // WebGL presents Earth directly behind this stationary hardware layer.
+      const direct = legacy && earth.mode === 'webgl'
+      if (!direct || paintedLight !== light) {
+        if (direct) c.clearRect(0, 0, W, H)
+        paintedLight = direct ? light : -1
+        c.drawImage(sunlit, 0, 0)
+        if (light < 1) {
+          c.globalAlpha = 1 - light
+          c.drawImage(shadow, 0, 0)
+          c.globalAlpha = 1
+        }
       }
       const sec = Math.floor(t)
       if (sec !== second && readout) {

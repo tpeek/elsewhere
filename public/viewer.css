@@ -189,3 +189,7 @@ main:has(.tank-admin) {
   background: #14131a;
   border-color: #736f7a;
 }
+
+.legacy .orbit-earth {
+  object-fit: cover;
+}
