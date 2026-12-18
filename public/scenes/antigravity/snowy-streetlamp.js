@@ -5,6 +5,10 @@ import { schedule } from '../clock.js'
   const canvas = document.getElementById('scene')
   const ctx = canvas.getContext('2d')
 
+  const legacy = document.body.classList.contains('legacy')
+  const backdrop = legacy ? document.createElement('canvas') : null
+  const flakeCount = legacy ? 120 : 180
+
   let width = 0
   let height = 0
   let dpr = 1
@@ -23,7 +27,7 @@ import { schedule } from '../clock.js'
 
   function initScene() {
     flakes.length = 0
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < flakeCount; i++) {
       const depth = rand(0.35, 1.25)
       flakes.push({
         x: rand(0, width),
@@ -49,13 +53,18 @@ import { schedule } from '../clock.js'
   }
 
   function layoutScene() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    dpr = legacy ? 1 : Math.min(window.devicePixelRatio || 1, 2)
     width = window.innerWidth
     height = window.innerHeight
     canvas.width = Math.floor(width * dpr)
     canvas.height = Math.floor(height * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     initScene()
+    if (backdrop) {
+      backdrop.width = canvas.width
+      backdrop.height = canvas.height
+      drawStreet(backdrop.getContext('2d'), height * 0.84)
+    }
   }
 
   function update(dt) {
@@ -82,12 +91,7 @@ import { schedule } from '../clock.js'
     }
   }
 
-  function render() {
-    const groundY = height * 0.84
-    const lampX = width * 0.48
-    const lampTopY = height * 0.28
-    const flicker = 0.96 + 0.04 * Math.sin(elapsed * 6.5) * Math.sin(elapsed * 2.3)
-
+  function drawStreet(ctx, groundY) {
     // Winter night sky
     const sky = ctx.createLinearGradient(0, 0, 0, groundY)
     sky.addColorStop(0, '#090f1a')
@@ -117,6 +121,29 @@ import { schedule } from '../clock.js'
     ground.addColorStop(1, '#2a3544')
     ctx.fillStyle = ground
     ctx.fillRect(0, groundY, width, height - groundY)
+  }
+
+  function roundedRect(x, y, w, h, r) {
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, w, h, r)
+      return
+    }
+    ctx.moveTo(x + r, y)
+    ctx.arcTo(x + w, y, x + w, y + h, r)
+    ctx.arcTo(x + w, y + h, x, y + h, r)
+    ctx.arcTo(x, y + h, x, y, r)
+    ctx.arcTo(x, y, x + w, y, r)
+    ctx.closePath()
+  }
+
+  function render() {
+    const groundY = height * 0.84
+    const lampX = width * 0.48
+    const lampTopY = height * 0.28
+    const flicker = 0.96 + 0.04 * Math.sin(elapsed * 6.5) * Math.sin(elapsed * 2.3)
+
+    if (backdrop) ctx.drawImage(backdrop, 0, 0)
+    else drawStreet(ctx, groundY)
 
     // Warm pool of light on the snow beneath the lamp
     const snowPool = ctx.createRadialGradient(lampX, groundY + 18, 10, lampX, groundY + 18, 210)
@@ -125,7 +152,14 @@ import { schedule } from '../clock.js'
     snowPool.addColorStop(1, 'rgba(255, 178, 92, 0)')
     ctx.fillStyle = snowPool
     ctx.beginPath()
-    ctx.ellipse(lampX, groundY + 18, 220, 44, 0, 0, Math.PI * 2)
+    if (ctx.ellipse) ctx.ellipse(lampX, groundY + 18, 220, 44, 0, 0, Math.PI * 2)
+    else {
+      ctx.save()
+      ctx.translate(lampX, groundY + 18)
+      ctx.scale(220, 44)
+      ctx.arc(0, 0, 1, 0, Math.PI * 2)
+      ctx.restore()
+    }
     ctx.fill()
 
     // Volumetric cone of warm streetlamp light
@@ -153,7 +187,7 @@ import { schedule } from '../clock.js'
     ctx.fillStyle = '#161a20'
     ctx.fillRect(lampX - 4, lampTopY + 14, 8, groundY - lampTopY - 8)
     ctx.beginPath()
-    ctx.roundRect(lampX - 12, groundY - 22, 24, 28, 4)
+    roundedRect(lampX - 12, groundY - 22, 24, 28, 4)
     ctx.fill()
 
     // Lantern housing
@@ -186,7 +220,7 @@ import { schedule } from '../clock.js'
     // Glowing lantern core
     ctx.fillStyle = `rgba(255, 224, 152, ${0.95 * flicker})`
     ctx.beginPath()
-    ctx.roundRect(lampX - 9, lampTopY - 8, 18, 20, 4)
+    roundedRect(lampX - 9, lampTopY - 8, 18, 20, 4)
     ctx.fill()
 
     // Snowflakes (warm-tinted inside the light cone)
@@ -206,7 +240,7 @@ import { schedule } from '../clock.js'
   }
 
   function frame(now) {
-    const dt = Math.min((now - lastTime) / 1000, 0.05)
+    const dt = (now - lastTime) / 1000
     lastTime = now
     update(dt)
     render()

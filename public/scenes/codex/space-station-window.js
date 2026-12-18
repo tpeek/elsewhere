@@ -5,6 +5,18 @@ import { mount } from './ambient.js'
   mount(({ W, H, random, linear, layer, invalidate }) => {
     const r = random(9703)
     const earth = MeanwhileEarth.create(invalidate)
+    function housing(c) {
+      c.beginPath()
+      if (c.roundRect) c.roundRect(-6, -14, 205, 74, 20)
+      else {
+        c.moveTo(14, -14)
+        c.arcTo(199, -14, 199, 60, 20)
+        c.arcTo(199, 60, -6, 60, 20)
+        c.arcTo(-6, 60, -6, -14, 20)
+        c.arcTo(-6, -14, 199, -14, 20)
+        c.closePath()
+      }
+    }
     function hardware(dim) {
       return layer((c) => {
         c.globalAlpha = 1
@@ -49,7 +61,14 @@ import { mount } from './ambient.js'
         c.rotate(0.32)
         c.fillStyle = '#525e64'
         c.beginPath()
-        c.ellipse(-5, 22, 18, 35, 0, 0, Math.PI * 2)
+        if (c.ellipse) c.ellipse(-5, 22, 18, 35, 0, 0, Math.PI * 2)
+        else {
+          c.save()
+          c.translate(-5, 22)
+          c.scale(18, 35)
+          c.arc(0, 0, 1, 0, Math.PI * 2)
+          c.restore()
+        }
         c.fill()
         c.fillStyle = linear(c, 0, -14, 0, 60, [
           [0, '#7a8486'],
@@ -58,12 +77,10 @@ import { mount } from './ambient.js'
           [0.77, '#b6b8ae'],
           [1, '#646f72'],
         ])
-        c.beginPath()
-        c.roundRect(-6, -14, 205, 74, 20)
+        housing(c)
         c.fill()
         c.save()
-        c.beginPath()
-        c.roundRect(-6, -14, 205, 74, 20)
+        housing(c)
         c.clip()
         for (let x = 12; x < 200; x += 18) {
           c.strokeStyle = 'rgba(83,91,88,.27)'
@@ -97,6 +114,12 @@ import { mount } from './ambient.js'
     }
     const sunlit = hardware(false),
       shadow = hardware(true)
+    const legacy = document.body.classList.contains('legacy')
+    let paintedLight = -1
+    if (legacy)
+      window.addEventListener('resize', () => {
+        paintedLight = -1
+      })
     let second = -1
     const readout = document.getElementById('orbit-readout')
     const rendererLabel = document.getElementById('renderer-mode')
@@ -131,11 +154,17 @@ import { mount } from './ambient.js'
       const orbit = MeanwhileEarth.orbit(t)
       const sun = MeanwhileEarth.sunDot(orbit, t)
       const light = Math.max(0, Math.min(1, (sun + 0.12) / 0.28))
-      c.drawImage(sunlit, 0, 0)
-      if (light < 1) {
-        c.globalAlpha = 1 - light
-        c.drawImage(shadow, 0, 0)
-        c.globalAlpha = 1
+      // WebGL presents Earth directly behind this stationary hardware layer.
+      const direct = legacy && earth.mode === 'webgl'
+      if (!direct || paintedLight !== light) {
+        if (direct) c.clearRect(0, 0, W, H)
+        paintedLight = direct ? light : -1
+        c.drawImage(sunlit, 0, 0)
+        if (light < 1) {
+          c.globalAlpha = 1 - light
+          c.drawImage(shadow, 0, 0)
+          c.globalAlpha = 1
+        }
       }
       const sec = Math.floor(t)
       if (sec !== second && readout) {

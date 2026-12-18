@@ -5,6 +5,11 @@ import { schedule } from '../clock.js'
   const canvas = document.getElementById('scene')
   const ctx = canvas.getContext('2d')
 
+  // Only the diffuse sky is downsampled. Rain, lightning and terrain stay crisp.
+  const legacy = document.body.classList.contains('legacy')
+  const skyLayer = legacy ? document.createElement('canvas') : null
+  const skyContext = skyLayer ? skyLayer.getContext('2d') : ctx
+
   let width = 0
   let height = 0
   let dpr = 1
@@ -57,12 +62,17 @@ import { schedule } from '../clock.js'
   }
 
   function layoutScene() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    dpr = legacy ? 1 : Math.min(window.devicePixelRatio || 1, 2)
     width = window.innerWidth
     height = window.innerHeight
     canvas.width = Math.floor(width * dpr)
     canvas.height = Math.floor(height * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    if (skyLayer) {
+      skyLayer.width = Math.ceil(width / 2)
+      skyLayer.height = Math.ceil(height / 2)
+      skyContext.setTransform(0.5, 0, 0, 0.5, 0, 0)
+    }
     initScene()
   }
 
@@ -132,9 +142,7 @@ import { schedule } from '../clock.js'
     flashAlpha = Math.max(0, flashAlpha - dt * 2.6)
   }
 
-  function render() {
-    const horizonY = height * 0.76
-
+  function drawSky(ctx, horizonY) {
     // Storm sky
     const sky = ctx.createLinearGradient(0, 0, 0, horizonY)
     sky.addColorStop(0, '#0b1019')
@@ -156,24 +164,35 @@ import { schedule } from '../clock.js'
     // Rolling storm clouds
     for (const c of clouds) {
       const g = ctx.createRadialGradient(c.x, c.y, 10, c.x, c.y, c.rx)
-      const lift = Math.round(flashAlpha * 55)
-      g.addColorStop(
-        0,
-        `rgba(${c.shade + lift}, ${c.shade + 6 + lift}, ${c.shade + 16 + lift}, 0.88)`,
-      )
+      // Older Safari can reject fractional RGB channels in gradient stops.
+      const shade = (legacy ? Math.round(c.shade) : c.shade) + Math.round(flashAlpha * 55)
+      g.addColorStop(0, `rgba(${shade}, ${shade + 6}, ${shade + 16}, 0.88)`)
       g.addColorStop(1, 'rgba(15, 20, 30, 0)')
       ctx.fillStyle = g
       ctx.beginPath()
-      ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2)
+      if (ctx.ellipse) ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2)
+      else {
+        ctx.save()
+        ctx.translate(c.x, c.y)
+        ctx.scale(c.rx, c.ry)
+        ctx.arc(0, 0, 1, 0, Math.PI * 2)
+        ctx.restore()
+      }
       ctx.fill()
     }
+  }
+
+  function render() {
+    const horizonY = height * 0.76
+    drawSky(skyContext, horizonY)
+    if (skyLayer) ctx.drawImage(skyLayer, 0, 0, skyLayer.width * 2, skyLayer.height * 2)
 
     // Lightning bolt
     if (bolt) {
       ctx.save()
       ctx.strokeStyle = `rgba(235, 244, 255, ${bolt.life})`
       ctx.shadowColor = 'rgba(150, 195, 255, 0.95)'
-      ctx.shadowBlur = 16
+      ctx.shadowBlur = legacy ? 8 : 16
       ctx.lineWidth = 2.6
       ctx.beginPath()
       for (const s of bolt.segments) {
@@ -235,7 +254,7 @@ import { schedule } from '../clock.js'
   }
 
   function frame(now) {
-    const dt = Math.min((now - lastTime) / 1000, 0.05)
+    const dt = (now - lastTime) / 1000
     lastTime = now
     update(dt)
     render()

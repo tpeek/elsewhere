@@ -57,7 +57,7 @@ export function mount(makeScene) {
   function resize() {
     w = innerWidth
     h = innerHeight
-    dpr = Math.min(devicePixelRatio || 1, 2)
+    dpr = document.body.classList.contains('legacy') ? 1 : Math.min(devicePixelRatio || 1, 2)
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
     scale = Math.max(w / W, h / H)
@@ -68,8 +68,10 @@ export function mount(makeScene) {
   function render(stamp) {
     const time = stamp / 1000
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
-    c.fillStyle = '#101820'
-    c.fillRect(0, 0, w, h)
+    if (!document.body.classList.contains('legacy')) {
+      c.fillStyle = '#101820'
+      c.fillRect(0, 0, w, h)
+    }
     c.save()
     c.translate(ox, oy)
     c.scale(scale, scale)
