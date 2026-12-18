@@ -291,8 +291,8 @@ function makeCPU(canvas, images) {
 }
 function create(invalidate) {
   const surface = document.createElement('canvas')
-  surface.width = legacy ? 480 : 1200
-  surface.height = legacy ? 304 : 760
+  surface.width = legacy ? 768 : 1200
+  surface.height = legacy ? 486 : 760
   let render = null,
     ready = false,
     last = -1,
@@ -356,7 +356,7 @@ function create(invalidate) {
       }
       const name = ['day', 'night', 'clouds'][i]
       img.src = legacy
-        ? 'scenes/earth/legacy/' + name + '-1k.jpg'
+        ? 'scenes/earth/' + (name === 'night' ? '' : 'legacy/') + name + '.jpg'
         : new URL('../earth/' + name + '.jpg', import.meta.url).href
     })
     surface.addEventListener('webglcontextlost', (e) => {

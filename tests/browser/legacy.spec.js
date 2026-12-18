@@ -251,17 +251,17 @@ for (const mode of ['WebGL', 'Software']) {
     })
     await expect(page.locator('#play')).toHaveText('Play')
     expect(maps.sort()).toEqual([
-      '/scenes/earth/legacy/clouds-1k.jpg',
-      '/scenes/earth/legacy/day-1k.jpg',
-      '/scenes/earth/legacy/night-1k.jpg',
+      '/scenes/earth/legacy/clouds.jpg',
+      '/scenes/earth/legacy/day.jpg',
+      '/scenes/earth/night.jpg',
     ])
     const canvas = page.locator('#scene')
     const gpu = mode === 'WebGL'
     const earth = page.locator('.orbit-earth')
     await expect(earth).toHaveCount(gpu ? 1 : 0)
     if (gpu) {
-      await expect(earth).toHaveAttribute('width', '480')
-      await expect(earth).toHaveAttribute('height', '304')
+      await expect(earth).toHaveAttribute('width', '768')
+      await expect(earth).toHaveAttribute('height', '486')
     }
     const frame = () =>
       gpu
