@@ -8,6 +8,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.addInitScript(() => {
     window.Path2D = undefined
+    window.Symbol = undefined
     window.URLSearchParams = undefined
     CanvasRenderingContext2D.prototype.ellipse = undefined
   })
@@ -98,6 +99,7 @@ test('legacy snow animates without modern canvas paths and fits both orientation
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(() => {
     Object.defineProperty(window, 'devicePixelRatio', { value: 2 })
+    window.Symbol = undefined
     CanvasRenderingContext2D.prototype.roundRect = undefined
     CanvasRenderingContext2D.prototype.ellipse = undefined
   })

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { rollup } from 'rollup'
-import ts from 'typescript'
+import { transform } from '@swc/core'
 import { parse } from 'acorn'
 
 function validateLegacy(source) {
@@ -53,13 +53,11 @@ for (const [name, scene] of Object.entries({
   })
   const { output } = await bundle.generate({ format: 'iife' })
   await bundle.close()
-  const { outputText } = ts.transpileModule(output[0].code, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES5,
-      module: ts.ModuleKind.None,
-      removeComments: true,
-    },
+  const { code } = await transform(output[0].code, {
+    isModule: false,
+    // Keep array loops working on browsers without Symbol.iterator.
+    jsc: { target: 'es5', assumptions: { iterableIsArray: true } },
   })
-  validateLegacy(outputText)
-  await writeFile(`public/legacy-${name}.js`, outputText)
+  validateLegacy(code)
+  await writeFile(`public/legacy-${name}.js`, code)
 }
