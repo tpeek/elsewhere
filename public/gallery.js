@@ -13,14 +13,14 @@ const grid = document.querySelector('.gallery')
 const params = new URLSearchParams(location.search)
 // Keep the published links and thumbnails available before the module loads.
 if (unfinished) grid.replaceChildren()
-const cards = scenes.map((scene) => {
+const links = scenes.map((scene) => {
   const published = document.getElementById(scene.id)
   if (published && grid.contains(published)) return published
   const link = document.createElement('a')
   link.id = scene.id
   const tiled = Number.isInteger(scene.tile)
   const image = document.createElement(tiled ? 'span' : 'img')
-  image.className = 'thumb'
+  image.className = 'thumb preview'
   if (tiled) {
     image.classList.add('tile')
     image.style.backgroundPosition =
@@ -29,12 +29,22 @@ const cards = scenes.map((scene) => {
     image.src = scene.preview ?? 'stills/' + scene.id + '.jpg'
     image.alt = ''
   }
-  const text = document.createElement('span')
+  const text = document.createElement('h2')
+  text.className = 'card-title'
   text.textContent = scene.title
-  if (unfinished) link.setAttribute('aria-description', scene.description)
   link.append(image, text)
   grid.append(link)
   return link
+})
+const cards = links.map((link, i) => {
+  const card = document.createElement('article')
+  const caption = document.createElement('p')
+  caption.id = link.id + '-description'
+  caption.textContent = scenes[i].description
+  link.setAttribute('aria-describedby', caption.id)
+  link.replaceWith(card)
+  card.append(link, caption)
+  return card
 })
 function render() {
   const q = search.value.trim().toLowerCase()
@@ -43,23 +53,24 @@ function render() {
   if (q) query.set('q', search.value)
   let count = 0
   for (const [i, scene] of scenes.entries()) {
-    cards[i].hidden = !scene.title.toLowerCase().includes(q)
-    cards[i].href =
+    cards[i].hidden = !(scene.title + ' ' + scene.description).toLowerCase().includes(q)
+    links[i].href =
       'view.html?' + new URLSearchParams({ scene: scene.id, ...Object.fromEntries(query) })
     if (!cards[i].hidden) count++
   }
+  status.classList.toggle('empty', !count)
   status.textContent =
     count === 0
-      ? 'No scenes found. Try a different name.'
+      ? 'No scenes found. Try a different search.'
       : count + (count === 1 ? ' scene' : ' scenes')
   return query
 }
 search.value = params.get('q') || ''
-search.hidden = false
+document.getElementById('filter').hidden = false
 search.oninput = () => {
   const query = render()
   history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''))
 }
 render()
-const returned = cards.find((card) => card.id === params.get('focus'))
-if (returned && !returned.hidden) returned.focus()
+const returned = links.findIndex((link) => link.id === params.get('focus'))
+if (returned >= 0 && !cards[returned].hidden) links[returned].focus()

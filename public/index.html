@@ -42,52 +42,73 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
     <link rel="stylesheet" href="gallery.css" />
 
+    <script src="theme.js"></script>
     <script type="module" src="gallery.js"></script>
   </head>
   <body>
     <main>
-      <header>
-        <h1>Elsewhere</h1>
-        <p>Ambient graphics</p>
-      </header>
-
-      <nav hidden aria-label="Scene status">
+      <div class="masthead">
+        <div>
+          <h1>Elsewhere</h1>
+          <p>Ambient graphics</p>
+        </div>
+        <div class="tools">
+          <label hidden id="filter">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" />
+            </svg>
+            <input
+              id="search"
+              type="search"
+              aria-label="Search scenes"
+              placeholder="Search scenes"
+            />
+          </label>
+          <button type="button" id="theme" aria-label="Change theme" hidden>
+            <svg class="moon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M20.8 13A9 9 0 0 1 11 3.2 9 9 0 1 0 20.8 13Z" />
+            </svg>
+            <svg class="sun" aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <nav class="status" hidden aria-label="Scene status">
         <a href="./">Finished</a><a href="?view=unfinished">Unfinished</a>
       </nav>
-      <section aria-labelledby="heading">
-        <div class="toolbar">
-          <h2 id="heading">Scenes</h2>
-          <input type="search" aria-label="Search scenes" placeholder="Search scenes" hidden />
-        </div>
-        <p role="status"></p>
+      <section aria-label="Scenes">
+        <p id="results" role="status"></p>
         <div class="gallery">
           <a id="afterlight" href="view.html?scene=afterlight"
-            ><img class="thumb" src="stills/afterlight.jpg" alt="" /><span>Afterlight</span></a
+            ><img class="thumb preview" src="stills/afterlight.jpg" alt="" />
+            <h2 class="card-title">Afterlight</h2></a
           >
           <a id="jellyfish" href="view.html?scene=jellyfish"
-            ><img class="thumb" src="stills/jellyfish.jpg" alt="" /><span>Jellyfish</span></a
+            ><img class="thumb preview" src="stills/jellyfish.jpg" alt="" />
+            <h2 class="card-title">Jellyfish</h2></a
           >
           <a id="codex-space-station-window" href="view.html?scene=codex-space-station-window"
-            ><img class="thumb" src="stills/codex-space-station-window.jpg" alt="" /><span
-              >Orbit</span
-            ></a
+            ><img class="thumb preview" src="stills/codex-space-station-window.jpg" alt="" />
+            <h2 class="card-title">Orbit</h2></a
           >
           <a id="antigravity-snowy-streetlamp" href="view.html?scene=antigravity-snowy-streetlamp"
-            ><img class="thumb" src="stills/antigravity-snowy-streetlamp.jpg" alt="" /><span
-              >Snowy streetlamp</span
-            ></a
+            ><img class="thumb preview" src="stills/antigravity-snowy-streetlamp.jpg" alt="" />
+            <h2 class="card-title">Snowy streetlamp</h2></a
           >
           <a id="antigravity-thunderstorm" href="view.html?scene=antigravity-thunderstorm"
-            ><img class="thumb" src="stills/antigravity-thunderstorm.jpg" alt="" /><span
-              >Thunderstorm over a landscape</span
-            ></a
+            ><img class="thumb preview" src="stills/antigravity-thunderstorm.jpg" alt="" />
+            <h2 class="card-title">Thunderstorm over a landscape</h2></a
           >
           <a
             id="antigravity-infinite-fractal-zoom"
             href="view.html?scene=antigravity-infinite-fractal-zoom"
-            ><img class="thumb" src="stills/antigravity-infinite-fractal-zoom.jpg" alt="" /><span
-              >Zoom fractal</span
-            ></a
+            ><img class="thumb preview" src="stills/antigravity-infinite-fractal-zoom.jpg" alt="" />
+            <h2 class="card-title">Zoom fractal</h2></a
           >
         </div>
         <noscript><p>Enable JavaScript to play the scenes.</p></noscript>

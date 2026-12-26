@@ -27,6 +27,11 @@ for (const path of [...pages, '/view.html?scene=afterlight', '/?view=unfinished'
       } else {
         await scan('initial')
       }
+      if (path === '/') {
+        await page.getByRole('button', { name: 'Dark mode' }).click()
+        await page.getByRole('searchbox').fill('no matches')
+        await scan('empty grid after toggling dark mode')
+      }
       for (const item of await page.locator('details > summary:visible').all()) {
         await item.click()
         await scan('toggled')
