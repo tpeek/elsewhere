@@ -392,7 +392,11 @@ for (const legacy of [true, false]) {
       await page.setViewportSize({ width: 640, height: 400 })
       await page.emulateMedia({ reducedMotion: 'reduce' })
       const now = Date.parse('2026-08-20T19:32:07Z')
-      await page.clock.setFixedTime(new Date(now))
+      // Only stub Date.now. Playwright's clock also wraps the missing Intl API.
+      const setTime = (time) => {
+        Date.now = () => time
+      }
+      await page.addInitScript(setTime, now)
       await page.goto('/view.html?scene=meanwhile')
       const play = page.locator('#play')
       await expect(play).toHaveText('Play')
@@ -400,7 +404,7 @@ for (const legacy of [true, false]) {
       await expect(canvas).toHaveAttribute('width', '640')
       const frame = () => canvas.evaluate((el) => el.toDataURL())
       const first = await frame()
-      await page.clock.setFixedTime(new Date(now + 300000))
+      await page.evaluate(setTime, now + 300000)
       await page.setViewportSize({ width: 400, height: 640 })
       await expect(canvas).toHaveAttribute('width', '400')
       await page.setViewportSize({ width: 640, height: 400 })
@@ -408,7 +412,7 @@ for (const legacy of [true, false]) {
       expect((await frame()) === first).toBe(true)
       await play.click()
       await expect.poll(async () => (await frame()) !== first).toBe(true)
-      await page.clock.setFixedTime(new Date(now))
+      await page.evaluate(setTime, now)
       await expect.poll(async () => (await frame()) === first).toBe(true)
     },
   )
