@@ -1,6 +1,6 @@
 export const rows = 420
 
-// Jellyfish uses only absolute, single-segment SVG commands. Decode each shape once.
+// Jellyfish and Meanwhile use only absolute, single-segment SVG commands. Decode each shape once.
 const methods = {
   M: 'moveTo',
   L: 'lineTo',
@@ -16,14 +16,16 @@ export function pathShape(data) {
     return { method, points: args ? args.split(/\s+/).map(Number) : [] }
   })
 }
-export function fillShape(ctx, shape) {
+export function fillShape(ctx, shape, outline = false) {
   ctx.beginPath()
   for (const { method, points } of shape) ctx[method].apply(ctx, points)
   ctx.fill()
+  if (outline) ctx.stroke()
 }
-export function ellipse(ctx, x, y, rx, ry) {
+export function ellipse(ctx, x, y, rx, ry, angle = 0) {
   ctx.save()
   ctx.translate(x, y)
+  if (angle) ctx.rotate(angle)
   ctx.scale(rx, ry)
   ctx.arc(0, 0, 1, 0, Math.PI * 2)
   ctx.restore()

@@ -27,6 +27,15 @@ export const scenes = [
     load: () => import('./jellyfish.js'),
   },
   {
+    id: 'meanwhile',
+    subject: 'garden',
+    title: 'Meanwhile',
+    description:
+      'A hand-drawn garden where everyone sees the same gardener plant and harvest a crop every five minutes.',
+    source: 'Canvas 2D',
+    load: () => import('./meanwhile.js'),
+  },
+  {
     id: 'antigravity-snowy-streetlamp',
     subject: 'snowy-streetlamp',
     title: 'Snowy streetlamp',

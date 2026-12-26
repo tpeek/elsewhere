@@ -26,9 +26,9 @@ test('static fallback', async ({ browser }) => {
   await page.goto('/')
   // Adjacent captions name the links. The thumbnails are decorative.
   const cards = page.locator('.gallery').getByRole('link')
-  await expect(cards).toHaveCount(6)
+  await expect(cards).toHaveCount(7)
   await expect(page.getByRole('link', { name: 'Jellyfish' })).toBeVisible()
-  await expect(cards.locator('img')).toHaveCount(6)
+  await expect(cards.locator('img')).toHaveCount(7)
   for (const image of await cards.locator('img').all()) {
     await expect(image).toBeVisible()
     await expect.poll(() => image.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0)
