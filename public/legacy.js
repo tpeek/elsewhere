@@ -7,6 +7,12 @@
       script: 'legacy-afterlight.js',
       description: 'Fly over a city at night through neon signs, traffic, rain and snow',
     },
+    meanwhile: {
+      title: 'Meanwhile',
+      script: 'legacy-meanwhile.js',
+      description:
+        'A hand-drawn garden where everyone sees the same gardener plant and harvest a crop every five minutes.',
+    },
     jellyfish: {
       title: 'Jellyfish',
       script: 'legacy-tank.js',

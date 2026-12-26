@@ -1,6 +1,8 @@
 # Elsewhere
 
-A collection of ambient graphics. The finished collection includes Afterlight, Zoom fractal, Jellyfish, Snowy streetlamp, Orbit and Thunderstorm over a landscape.
+A collection of ambient graphics. The finished collection includes Afterlight, Jellyfish, [Meanwhile](https://elsewhere.tylerpeek.com/view.html?scene=meanwhile), Orbit, Snowy streetlamp, Thunderstorm over a landscape and Zoom fractal.
+
+Meanwhile brings the [original garden](https://github.com/tpeek/meanwhile) into the scene viewer. The gardener follows Pacific time and plants and harvests every five minutes during the day. Press Play after pausing to catch up with everyone else.
 
 On localhost, switch between **Finished** and **Unfinished**. The latter contains Dusk and 39 experiments. The public repository includes their source, but GitHub Pages excludes the entire `public/unfinished/` directory.
 
@@ -70,6 +72,6 @@ Only top-level visits on the published GitHub Pages site send a low-priority ima
 
 ### Legacy scenes
 
-Run `npm run build:legacy` to generate separate ES5 scripts for all six finished scenes. Both `npm run dev` and GitHub Pages run this step automatically. Restart the dev server after editing the scene or legacy drawing helpers.
+Run `npm run build:legacy` to generate separate ES5 scripts for all seven finished scenes. Both `npm run dev` and GitHub Pages run this step automatically. Restart the dev server after editing the scene or legacy drawing helpers.
 
 Browsers without module support use the existing gallery and `view.html?scene=jellyfish` URLs. Afterlight needs WebGL 1 and shares the modern city layout and palettes, with simplified signs, traffic, weather and lighting. Jellyfish uses the modern 420-row target. Snowy streetlamp uses one canvas pixel per CSS pixel, caches the street background and animates 120 flakes. Thunderstorm renders the sky at half resolution and starts paused with a lightning warning. Zoom fractal uses WebGL 1 with a live Canvas 2D Mandelbrot fallback for devices without a working high-precision shader. Orbit uses smaller Earth maps and skips regional tiles. It draws Earth directly to a 768 × 486 WebGL canvas at the player frame rate, or at 4 frames per second with software rendering. The player targets up to 24 frames per second. The browser tests simulate script selection and missing canvas APIs. Check animation speed, touch controls and rotation on an actual iOS 9 device as well.

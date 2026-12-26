@@ -4,6 +4,7 @@ import { scenes as drafts } from '../../public/unfinished/catalog.js'
 const ids = [
   'afterlight',
   'jellyfish',
+  'meanwhile',
   'codex-space-station-window',
   'antigravity-snowy-streetlamp',
   'antigravity-thunderstorm',
@@ -20,7 +21,7 @@ test('production ignores draft requests and cycles only through finished scenes'
   })
   await page.goto(origin + '/?view=unfinished')
   await expect(page.getByRole('navigation')).toHaveCount(0)
-  await expect(page.locator('.gallery a')).toHaveCount(6)
+  await expect(page.locator('.gallery a')).toHaveCount(7)
   expect(await page.locator('.gallery a').evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(
     ids,
   )
@@ -29,12 +30,12 @@ test('production ignores draft requests and cycles only through finished scenes'
   await expect(page.locator('#play')).toBeVisible()
   await expect(page.locator('.tank-admin')).toHaveCount(0)
   await expect(page.locator('#alternate')).toBeHidden()
-  await expect(page.locator('#next')).toHaveAttribute('href', '?scene=codex-space-station-window')
+  await expect(page.locator('#next')).toHaveAttribute('href', '?scene=meanwhile')
 })
 test('search and switch versions, then return to the same gallery selection', async ({ page }) => {
   await page.goto('/')
   const links = page.locator('.gallery a:visible')
-  await expect(links).toHaveCount(6)
+  await expect(links).toHaveCount(7)
   await expect(page.getByRole('combobox')).toHaveCount(0)
   await expect(links.first()).toHaveAccessibleName('Afterlight')
   await page.getByRole('link', { name: 'Unfinished' }).click()

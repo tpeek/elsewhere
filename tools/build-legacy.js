@@ -23,6 +23,7 @@ validateLegacy(await readFile('public/legacy.js', 'utf8'))
 // Keep the modern catalog, dynamic imports and local admin panel out of the player.
 for (const [name, scene] of Object.entries({
   tank: 'jellyfish',
+  meanwhile: 'meanwhile',
   afterlight: 'afterlight',
   orbit: 'codex/space-station-window',
   fractal: 'antigravity/infinite-fractal-zoom',

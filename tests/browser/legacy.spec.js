@@ -14,7 +14,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   })
   await useLegacyScripts(page)
   await page.goto('/')
-  await expect(page.locator('.gallery a:visible')).toHaveCount(6)
+  await expect(page.locator('.gallery a:visible')).toHaveCount(7)
   await page.locator('#jellyfish').click()
   const canvas = page.locator('canvas')
   await expect(canvas).toHaveAttribute('height', '384')
@@ -375,3 +375,41 @@ test('legacy Afterlight flies and changes palettes with WebGL 1 alone', async ({
   expect(await page.locator('#scene').evaluate((c) => c.getContext('webgl').getError())).toBe(0)
   expect(errors).toEqual([])
 })
+
+for (const legacy of [true, false]) {
+  test(
+    (legacy ? 'legacy' : 'modern') +
+      ' Meanwhile holds the garden when paused and rejoins the shared clock on play',
+    async ({ page }) => {
+      if (legacy) {
+        await useLegacyScripts(page)
+        await page.addInitScript(() => {
+          window.Path2D = undefined
+          CanvasRenderingContext2D.prototype.ellipse = undefined
+          Intl.DateTimeFormat.prototype.formatToParts = undefined
+        })
+      }
+      await page.setViewportSize({ width: 640, height: 400 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const now = Date.parse('2026-08-20T19:32:07Z')
+      await page.clock.setFixedTime(new Date(now))
+      await page.goto('/view.html?scene=meanwhile')
+      const play = page.locator('#play')
+      await expect(play).toHaveText('Play')
+      const canvas = page.locator('canvas')
+      await expect(canvas).toHaveAttribute('width', '640')
+      const frame = () => canvas.evaluate((el) => el.toDataURL())
+      const first = await frame()
+      await page.clock.setFixedTime(new Date(now + 300000))
+      await page.setViewportSize({ width: 400, height: 640 })
+      await expect(canvas).toHaveAttribute('width', '400')
+      await page.setViewportSize({ width: 640, height: 400 })
+      await expect(canvas).toHaveAttribute('width', '640')
+      expect((await frame()) === first).toBe(true)
+      await play.click()
+      await expect.poll(async () => (await frame()) !== first).toBe(true)
+      await page.clock.setFixedTime(new Date(now))
+      await expect.poll(async () => (await frame()) === first).toBe(true)
+    },
+  )
+}

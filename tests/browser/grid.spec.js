@@ -15,7 +15,7 @@ test('filter cards by title or description, then clear the search', async ({ pag
   await expect(cards).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText('No scenes found')
   await input.clear()
-  await expect(cards).toHaveCount(6)
+  await expect(cards).toHaveCount(7)
 })
 
 test('theme follows the system and remembers a manual override', async ({ page }) => {
@@ -29,4 +29,22 @@ test('theme follows the system and remembers a manual override', async ({ page }
   await toggle.click()
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('Meanwhile opens from garden search and restores the filtered gallery', async ({ page }) => {
+  await page.goto('/')
+  const search = page.getByRole('searchbox')
+  await search.fill('garden')
+  const card = page.getByRole('link', { name: 'Meanwhile' })
+  await expect(page.locator('.gallery a:visible')).toHaveCount(1)
+  await card.click()
+  await expect(page).toHaveTitle('Meanwhile · Elsewhere')
+  await expect(page.locator('#previous')).toHaveAttribute('href', '?scene=jellyfish&q=garden')
+  await expect(page.locator('#next')).toHaveAttribute(
+    'href',
+    '?scene=codex-space-station-window&q=garden',
+  )
+  await page.locator('#back').click()
+  await expect(search).toHaveValue('garden')
+  await expect(card).toBeFocused()
 })
