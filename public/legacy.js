@@ -2,6 +2,12 @@
 ;(function () {
   document.body.classList.add('legacy')
   var scenes = {
+    'night-shift': {
+      title: 'Night shift',
+      script: 'legacy-night-shift.js',
+      description:
+        'A simulated security camera watches rain fall on an empty gas station as cars pass on the road beyond.',
+    },
     afterlight: {
       title: 'Afterlight',
       script: 'legacy-afterlight.js',

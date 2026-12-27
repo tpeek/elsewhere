@@ -5,6 +5,7 @@ const ids = [
   'afterlight',
   'jellyfish',
   'meanwhile',
+  'night-shift',
   'codex-space-station-window',
   'antigravity-snowy-streetlamp',
   'antigravity-thunderstorm',
@@ -21,7 +22,7 @@ test('production ignores draft requests and cycles only through finished scenes'
   })
   await page.goto(origin + '/?view=unfinished')
   await expect(page.getByRole('navigation')).toHaveCount(0)
-  await expect(page.locator('.gallery a')).toHaveCount(7)
+  await expect(page.locator('.gallery a')).toHaveCount(8)
   expect(await page.locator('.gallery a').evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(
     ids,
   )
@@ -35,7 +36,7 @@ test('production ignores draft requests and cycles only through finished scenes'
 test('search and switch versions, then return to the same gallery selection', async ({ page }) => {
   await page.goto('/')
   const links = page.locator('.gallery a:visible')
-  await expect(links).toHaveCount(7)
+  await expect(links).toHaveCount(8)
   await expect(page.getByRole('combobox')).toHaveCount(0)
   await expect(links.first()).toHaveAccessibleName('Afterlight')
   await page.getByRole('link', { name: 'Unfinished' }).click()
@@ -58,7 +59,7 @@ test('search and switch versions, then return to the same gallery selection', as
 test('reduced motion and manual playback in both collections', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 480, height: 320 })
-  for (const id of ['codex-fireplace', 'antigravity-fireplace', 'jellyfish']) {
+  for (const id of ['codex-fireplace', 'antigravity-fireplace', 'jellyfish', 'night-shift']) {
     await page.goto('/view.html?scene=' + id)
     const button = page.locator('#play')
     await expect(button).toHaveAccessibleName('Play')
@@ -201,4 +202,30 @@ test('Jellyfish fullscreen works with the keyboard and button', async ({ page, b
   await page.getByRole('button', { name: 'Exit fullscreen' }).click()
   await expect(page.locator('#fullscreen')).toHaveText('Fullscreen')
   await expect(page.locator('#play')).toHaveText('Play')
+})
+
+test('Night shift rain moves on the pavement but stays behind the yellow post', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  // Isolate rain from the sensor noise that normally covers the whole frame.
+  await page.addInitScript(() => {
+    const put = CanvasRenderingContext2D.prototype.putImageData
+    CanvasRenderingContext2D.prototype.putImageData = function (...args) {
+      if (this.canvas.width !== 128) return put.apply(this, args)
+    }
+  })
+  await page.goto('/view.html?scene=night-shift')
+  const canvas = page.locator('#scene')
+  await expect(canvas).toHaveAttribute('width', '768')
+  const sample = () =>
+    canvas.evaluate((el) => {
+      const ctx = el.getContext('2d')
+      return [302, 338].map((x) => Array.from(ctx.getImageData(x, 252, 9, 70).data))
+    })
+  const [post, road] = await sample()
+  await page.locator('#play').click()
+  await expect.poll(async () => (await sample())[1]).not.toEqual(road)
+  expect((await sample())[0]).toEqual(post)
 })

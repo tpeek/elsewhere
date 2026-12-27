@@ -22,6 +22,7 @@ function validateLegacy(source) {
 validateLegacy(await readFile('public/legacy.js', 'utf8'))
 // Keep the modern catalog, dynamic imports and local admin panel out of the player.
 for (const [name, scene] of Object.entries({
+  'night-shift': 'night-shift',
   tank: 'jellyfish',
   meanwhile: 'meanwhile',
   afterlight: 'afterlight',
