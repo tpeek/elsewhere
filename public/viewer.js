@@ -76,7 +76,7 @@ if (document.fullscreenEnabled) {
 }
 
 const storm = scene.subject === 'thunderstorm'
-connect(play, storm)
+connect(play, storm, scene.id === 'night-shift' ? 10 : 0)
 if (storm) {
   message.textContent = 'This scene contains lightning flashes.'
   play.addEventListener(

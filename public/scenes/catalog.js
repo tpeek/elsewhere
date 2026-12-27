@@ -1,5 +1,14 @@
 export const scenes = [
   {
+    id: 'night-shift',
+    subject: 'night-shift',
+    title: 'Night shift',
+    description:
+      'A simulated security camera watches rain fall on an empty gas station as cars pass on the road beyond.',
+    source: 'Canvas 2D',
+    load: () => import('./night-shift.js'),
+  },
+  {
     id: 'afterlight',
     subject: 'afterlight',
     title: 'Afterlight',

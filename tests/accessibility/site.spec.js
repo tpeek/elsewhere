@@ -5,6 +5,7 @@ for (const path of [
   ...pages,
   '/view.html?scene=afterlight',
   '/view.html?scene=meanwhile',
+  '/view.html?scene=night-shift',
   '/?view=unfinished',
 ]) {
   for (const colorScheme of ['light', 'dark']) {
@@ -24,7 +25,8 @@ for (const path of [
       if (
         path === '/?view=unfinished' ||
         path === '/view.html' ||
-        path === '/view.html?scene=meanwhile'
+        path === '/view.html?scene=meanwhile' ||
+        path === '/view.html?scene=night-shift'
       ) {
         const button = page.getByRole('button', { name: /^(Play|Pause)$/ })
         await expect(button).toHaveAccessibleName('Play')

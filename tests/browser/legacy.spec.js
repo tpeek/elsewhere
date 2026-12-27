@@ -14,7 +14,7 @@ test('legacy gallery opens a live, pausable Jellyfish tank without modules or Pa
   })
   await useLegacyScripts(page)
   await page.goto('/')
-  await expect(page.locator('.gallery a:visible')).toHaveCount(7)
+  await expect(page.locator('.gallery a:visible')).toHaveCount(8)
   await page.locator('#jellyfish').click()
   const canvas = page.locator('canvas')
   await expect(canvas).toHaveAttribute('height', '384')
