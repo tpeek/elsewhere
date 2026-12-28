@@ -1,6 +1,9 @@
 # Elsewhere
 
-A collection of ambient graphics. The finished collection includes Afterlight, Jellyfish, [Meanwhile](https://elsewhere.tylerpeek.com/view.html?scene=meanwhile), Night shift, Orbit, Snowy streetlamp, Thunderstorm over a landscape and Zoom fractal.
+The finished gallery opens with thirteen simulated **Security cameras** followed by seven **Ambient scenes**. Search covers both sections. The player follows the gallery order, alphabetical within each section.
+
+- **Security cameras** — Aurora, Blizzard, Elevator, Foggy harbor, Gas station, Highway, Oil platform, Parking lot, Railroad crossing, Runway, Salmon run, Warehouse and Wind farm. In Wind farm, press C to adjust wind, fog, light and rain. Elevator, Railroad crossing and Wind farm have optional sound. Press M or use the sound button to toggle it. In Salmon run, press S for one salmon or G for a small group. Keys 1 to 4 increase water turbidity from clear to very cloudy. Press 0 to restore natural variation.
+- **Ambient scenes** — Afterlight, Jellyfish, [Meanwhile](https://elsewhere.tylerpeek.com/view.html?scene=meanwhile), Orbit, Snowy streetlamp, Thunderstorm over a landscape and Zoom fractal.
 
 Meanwhile brings the [original garden](https://github.com/tpeek/meanwhile) into the scene viewer. The gardener follows Pacific time and plants and harvests every five minutes during the day. Press Play after pausing to catch up with everyone else.
 

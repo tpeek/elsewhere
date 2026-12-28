@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Explore Elsewhere, a collection of ambient scenes from a snowy streetlamp to low Earth orbit."
+      content="Explore simulated security cameras and ambient scenes, from a foggy fishing harbor to low Earth orbit."
     />
     <meta name="google-site-verification" content="RR4xGOUbabJGsSN5rO3ztNfMgis4gV5dQiWJLvKAJL4" />
     <link rel="canonical" href="https://elsewhere.tylerpeek.com/" />
@@ -81,46 +81,110 @@
       <nav class="status" hidden aria-label="Scene status">
         <a href="./">Finished</a><a href="?view=unfinished">Unfinished</a>
       </nav>
-      <section aria-label="Scenes">
-        <p id="results" role="status"></p>
+      <p id="results" role="status"></p>
+      <section id="cameras" aria-labelledby="cameras-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="cameras-title">Security cameras</h2>
+            <p>Simulated feeds</p>
+          </div>
+          <a href="#ambient">Ambient scenes <span aria-hidden="true">↓</span></a>
+        </div>
         <div class="gallery">
-          <a id="afterlight" href="view.html?scene=afterlight"
-            ><img class="thumb preview" src="stills/afterlight.jpg" alt="" />
-            <h2 class="card-title">Afterlight</h2></a
+          <a id="aurora-cam" href="view.html?scene=aurora-cam"
+            ><img class="thumb preview" src="stills/aurora-cam.jpg" alt="" />
+            <h3 class="card-title">Aurora</h3></a
           >
-          <a id="jellyfish" href="view.html?scene=jellyfish"
-            ><img class="thumb preview" src="stills/jellyfish.jpg" alt="" />
-            <h2 class="card-title">Jellyfish</h2></a
+          <a id="alaskan-blizzard-cam" href="view.html?scene=alaskan-blizzard-cam"
+            ><img class="thumb preview" src="stills/alaskan-blizzard-cam.jpg" alt="" />
+            <h3 class="card-title">Blizzard</h3></a
           >
-          <a id="meanwhile" href="view.html?scene=meanwhile"
-            ><img class="thumb preview" src="stills/meanwhile.jpg" alt="" />
-            <h2 class="card-title">Meanwhile</h2></a
+          <a id="elevator-cam" href="view.html?scene=elevator-cam"
+            ><img class="thumb preview" src="stills/elevator-cam.jpg" alt="" />
+            <h3 class="card-title">Elevator</h3></a
+          >
+          <a id="foggy-harbor-cam" href="view.html?scene=foggy-harbor-cam"
+            ><img class="thumb preview" src="stills/foggy-harbor-cam.jpg" alt="" />
+            <h3 class="card-title">Foggy harbor</h3></a
           >
           <a id="night-shift" href="view.html?scene=night-shift"
             ><img class="thumb preview" src="stills/night-shift.jpg" alt="" />
-            <h2 class="card-title">Night shift</h2></a
+            <h3 class="card-title">Gas station</h3></a
           >
+          <a id="highway-cam" href="view.html?scene=highway-cam"
+            ><img class="thumb preview" src="stills/highway-cam.jpg" alt="" />
+            <h3 class="card-title">Highway</h3></a
+          >
+          <a id="oil-platform-cam" href="view.html?scene=oil-platform-cam"
+            ><img class="thumb preview" src="stills/oil-platform-cam.jpg" alt="" />
+            <h3 class="card-title">Oil platform</h3></a
+          >
+          <a id="empty-parking-lot-cam" href="view.html?scene=empty-parking-lot-cam"
+            ><img class="thumb preview" src="stills/empty-parking-lot-cam.jpg" alt="" />
+            <h3 class="card-title">Parking lot</h3></a
+          >
+          <a id="railroad-crossing-cam" href="view.html?scene=railroad-crossing-cam"
+            ><img class="thumb preview" src="stills/railroad-crossing-cam.jpg" alt="" />
+            <h3 class="card-title">Railroad crossing</h3></a
+          >
+          <a id="distant-airport-runway-cam" href="view.html?scene=distant-airport-runway-cam"
+            ><img class="thumb preview" src="stills/distant-airport-runway-cam.jpg" alt="" />
+            <h3 class="card-title">Runway</h3></a
+          >
+          <a id="salmon-run-cam" href="view.html?scene=salmon-run-cam"
+            ><img class="thumb preview" src="stills/salmon-run-cam.jpg" alt="" />
+            <h3 class="card-title">Salmon run</h3></a
+          >
+          <a id="warehouse-cam" href="view.html?scene=warehouse-cam"
+            ><img class="thumb preview" src="stills/warehouse-cam.jpg" alt="" />
+            <h3 class="card-title">Warehouse</h3></a
+          >
+          <a id="wind-farm-cam" href="view.html?scene=wind-farm-cam"
+            ><img class="thumb preview" src="stills/wind-farm-cam.jpg" alt="" />
+            <h3 class="card-title">Wind farm</h3></a
+          >
+        </div>
+      </section>
+      <section id="ambient" aria-labelledby="ambient-title">
+        <div class="section-heading">
+          <h2 id="ambient-title">Ambient scenes</h2>
+          <a href="#cameras">Security cameras <span aria-hidden="true">↑</span></a>
+        </div>
+        <div class="gallery">
+          <a id="afterlight" href="view.html?scene=afterlight"
+            ><img class="thumb preview" src="stills/afterlight.jpg" alt="" />
+            <h3 class="card-title">Afterlight</h3></a
+          >
+          <a id="jellyfish" href="view.html?scene=jellyfish"
+            ><img class="thumb preview" src="stills/jellyfish.jpg" alt="" />
+            <h3 class="card-title">Jellyfish</h3></a
+          >
+          <a id="meanwhile" href="view.html?scene=meanwhile"
+            ><img class="thumb preview" src="stills/meanwhile.jpg" alt="" />
+            <h3 class="card-title">Meanwhile</h3></a
+          >
+
           <a id="codex-space-station-window" href="view.html?scene=codex-space-station-window"
             ><img class="thumb preview" src="stills/codex-space-station-window.jpg" alt="" />
-            <h2 class="card-title">Orbit</h2></a
+            <h3 class="card-title">Orbit</h3></a
           >
           <a id="antigravity-snowy-streetlamp" href="view.html?scene=antigravity-snowy-streetlamp"
             ><img class="thumb preview" src="stills/antigravity-snowy-streetlamp.jpg" alt="" />
-            <h2 class="card-title">Snowy streetlamp</h2></a
+            <h3 class="card-title">Snowy streetlamp</h3></a
           >
           <a id="antigravity-thunderstorm" href="view.html?scene=antigravity-thunderstorm"
             ><img class="thumb preview" src="stills/antigravity-thunderstorm.jpg" alt="" />
-            <h2 class="card-title">Thunderstorm over a landscape</h2></a
+            <h3 class="card-title">Thunderstorm over a landscape</h3></a
           >
           <a
             id="antigravity-infinite-fractal-zoom"
             href="view.html?scene=antigravity-infinite-fractal-zoom"
             ><img class="thumb preview" src="stills/antigravity-infinite-fractal-zoom.jpg" alt="" />
-            <h2 class="card-title">Zoom fractal</h2></a
+            <h3 class="card-title">Zoom fractal</h3></a
           >
         </div>
-        <noscript><p>Enable JavaScript to play the scenes.</p></noscript>
       </section>
+      <noscript><p>Enable JavaScript to play the scenes.</p></noscript>
     </main>
     <footer>
       <a href="https://tylerpeek.com/projects/">Other projects</a>

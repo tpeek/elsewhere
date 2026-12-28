@@ -9,13 +9,20 @@ if (local) {
 if (unfinished) await import('./unfinished/player.js')
 const search = document.querySelector('input[type=search]')
 const status = document.querySelector('[role=status]')
-const grid = document.querySelector('.gallery')
+const cameras = document.getElementById('cameras')
+const ambient = document.getElementById('ambient')
+const grid = ambient.querySelector('.gallery')
 const params = new URLSearchParams(location.search)
 // Keep the published links and thumbnails available before the module loads.
-if (unfinished) grid.replaceChildren()
+if (unfinished) {
+  cameras.remove()
+  ambient.querySelector('.section-heading').remove()
+  ambient.removeAttribute('aria-labelledby')
+  ambient.setAttribute('aria-label', 'Scenes')
+  grid.replaceChildren()
+}
 const links = scenes.map((scene) => {
-  const published = document.getElementById(scene.id)
-  if (published && grid.contains(published)) return published
+  if (!unfinished) return document.getElementById(scene.id)
   const link = document.createElement('a')
   link.id = scene.id
   const tiled = Number.isInteger(scene.tile)
@@ -40,7 +47,7 @@ const cards = links.map((link, i) => {
   const card = document.createElement('article')
   const caption = document.createElement('p')
   caption.id = link.id + '-description'
-  caption.textContent = scenes[i].description
+  caption.textContent = scenes[i].caption ?? scenes[i].description
   link.setAttribute('aria-describedby', caption.id)
   link.replaceWith(card)
   card.append(link, caption)
@@ -53,10 +60,21 @@ function render() {
   if (q) query.set('q', search.value)
   let count = 0
   for (const [i, scene] of scenes.entries()) {
-    cards[i].hidden = !(scene.title + ' ' + scene.description).toLowerCase().includes(q)
+    const group = unfinished ? '' : scene.camera ? 'security cameras' : 'ambient scenes'
+    cards[i].hidden = ![scene.title, scene.caption, scene.description, group]
+      .join(' ')
+      .toLowerCase()
+      .includes(q)
     links[i].href =
       'view.html?' + new URLSearchParams({ scene: scene.id, ...Object.fromEntries(query) })
     if (!cards[i].hidden) count++
+  }
+  if (!unfinished) {
+    cameras.hidden = !cameras.querySelector('article:not([hidden])')
+    ambient.hidden = !ambient.querySelector('article:not([hidden])')
+    for (const jump of document.querySelectorAll('.section-heading a')) {
+      jump.hidden = cameras.hidden || ambient.hidden
+    }
   }
   status.classList.toggle('empty', !count)
   status.textContent =

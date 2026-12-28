@@ -199,3 +199,50 @@ main:has(.tank-admin) {
   border-color: #736f7a;
   margin-left: 0.5rem;
 }
+
+#conditions {
+  color-scheme: dark;
+  background: #14131af5;
+  color: #fff8eb;
+  border: 1px solid #ffffff40;
+  border-radius: 1rem;
+  width: min(24rem, 92vw);
+  box-sizing: border-box;
+  padding: 1rem;
+  font:
+    1rem/1.4 system-ui,
+    sans-serif;
+}
+
+#conditions .row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 4.75rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#conditions input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: #ffe0ac;
+}
+
+#conditions output {
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+#conditions .manual output {
+  color: #ffe0ac;
+}
+
+#conditions .foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}

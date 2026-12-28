@@ -1,6 +1,6 @@
 import { countView } from './analytics.js'
 import { scenes, unfinished } from './collection.js'
-import { connect } from './scenes/clock.js'
+import { connect, isPaused } from './scenes/clock.js'
 const params = new URLSearchParams(location.search)
 const index = scenes.findIndex((item) => item.id === params.get('scene'))
 const scene = scenes[index] ?? scenes.find((item) => item.id === 'jellyfish') ?? scenes[0]
@@ -88,6 +88,16 @@ if (storm) {
   )
 }
 try {
+  // A paused camera can show its still without compiling shaders or baking light maps.
+  if (scene.camera && scene.source === 'WebGL' && isPaused()) {
+    const canvas = document.getElementById('scene')
+    canvas.width = 960
+    canvas.height = 540
+    canvas.style.background = 'center / contain no-repeat url("stills/' + scene.id + '.jpg")'
+    play.hidden = false
+    await new Promise((resolve) => play.addEventListener('click', resolve, { once: true }))
+    canvas.style.background = ''
+  }
   await scene.load()
   play.hidden = false
 } catch (error) {
