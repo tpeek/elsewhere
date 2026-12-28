@@ -5359,7 +5359,7 @@ void main(){ o=vec4(clamp(cr(vUV),0.,1.),1.); }`
           uEm: d.k === 'loco' ? [0.42, 0, 0, 0] : [0, 0, 0, 0],
           uSide: c.tex,
         })
-        draw(d.mesh)
+        draw(meshOf(c.key))
         if (!tr) continue
         const R0 = d.wr || 0.457,
           tm = d.ax === 3 ? truckL : d.k === 'rack' ? truckS : truck
