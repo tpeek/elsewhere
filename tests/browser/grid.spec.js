@@ -15,7 +15,7 @@ test('filter cards by title or description, then clear the search', async ({ pag
   await expect(cards).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText('No scenes found')
   await input.clear()
-  await expect(cards).toHaveCount(8)
+  await expect(cards).toHaveCount(20)
 })
 
 test('theme follows the system and remembers a manual override', async ({ page }) => {
@@ -40,8 +40,39 @@ test('Meanwhile opens from garden search and restores the filtered gallery', asy
   await card.click()
   await expect(page).toHaveTitle('Meanwhile · Elsewhere')
   await expect(page.locator('#previous')).toHaveAttribute('href', '?scene=jellyfish&q=garden')
-  await expect(page.locator('#next')).toHaveAttribute('href', '?scene=night-shift&q=garden')
+  await expect(page.locator('#next')).toHaveAttribute(
+    'href',
+    '?scene=codex-space-station-window&q=garden',
+  )
   await page.locator('#back').click()
   await expect(search).toHaveValue('garden')
   await expect(card).toBeFocused()
+})
+
+test('Finished groups cameras together and hides empty sections during search', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const cameras = page.getByRole('region', { name: 'Security cameras' })
+  const ambient = page.getByRole('region', { name: 'Ambient scenes' })
+  const search = page.getByRole('searchbox')
+  await expect(cameras.getByRole('article')).toHaveCount(13)
+  await expect(ambient.getByRole('article')).toHaveCount(7)
+  await cameras.getByRole('link', { name: 'Ambient scenes' }).click()
+  await expect(ambient.getByRole('heading', { level: 2 })).toBeInViewport()
+  await search.fill('security cameras')
+  await expect(cameras.getByRole('article')).toHaveCount(13)
+  await expect(ambient).toBeHidden()
+  await expect(cameras.getByRole('link', { name: 'Ambient scenes' })).toBeHidden()
+  await search.fill('jellyfish')
+  await expect(cameras).toBeHidden()
+  await expect(ambient.getByRole('article')).toHaveCount(1)
+  await search.fill('night')
+  await expect(cameras).toBeVisible()
+  await expect(ambient).toBeVisible()
+  await search.fill('no matches')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Unfinished' }).click()
+  await expect(page.locator('#foggy-harbor-cam')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Security cameras' })).toHaveCount(0)
 })

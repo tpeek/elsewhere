@@ -2,10 +2,22 @@ import { test, expect } from '@playwright/test'
 import { scenes } from '../../public/scenes/catalog.js'
 import { scenes as drafts } from '../../public/unfinished/catalog.js'
 const ids = [
+  'aurora-cam',
+  'alaskan-blizzard-cam',
+  'elevator-cam',
+  'foggy-harbor-cam',
+  'night-shift',
+  'highway-cam',
+  'oil-platform-cam',
+  'empty-parking-lot-cam',
+  'railroad-crossing-cam',
+  'distant-airport-runway-cam',
+  'salmon-run-cam',
+  'warehouse-cam',
+  'wind-farm-cam',
   'afterlight',
   'jellyfish',
   'meanwhile',
-  'night-shift',
   'codex-space-station-window',
   'antigravity-snowy-streetlamp',
   'antigravity-thunderstorm',
@@ -22,7 +34,7 @@ test('production ignores draft requests and cycles only through finished scenes'
   })
   await page.goto(origin + '/?view=unfinished')
   await expect(page.getByRole('navigation')).toHaveCount(0)
-  await expect(page.locator('.gallery a')).toHaveCount(8)
+  await expect(page.locator('.gallery a')).toHaveCount(20)
   expect(await page.locator('.gallery a').evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(
     ids,
   )
@@ -36,9 +48,9 @@ test('production ignores draft requests and cycles only through finished scenes'
 test('search and switch versions, then return to the same gallery selection', async ({ page }) => {
   await page.goto('/')
   const links = page.locator('.gallery a:visible')
-  await expect(links).toHaveCount(8)
+  await expect(links).toHaveCount(20)
   await expect(page.getByRole('combobox')).toHaveCount(0)
-  await expect(links.first()).toHaveAccessibleName('Afterlight')
+  await expect(links.first()).toHaveAccessibleName('Aurora')
   await page.getByRole('link', { name: 'Unfinished' }).click()
   await expect(links).toHaveCount(39)
   await expect(page.locator('#codex-jellyfish-tank')).toBeVisible()
@@ -179,13 +191,15 @@ test('Afterlight toggles fullscreen without changing the paused scene', async ({
 
 test('previous wraps within each collection and keeps gallery filters', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const [items, filter] of [
-    [scenes, 'q=city'],
-    [drafts, 'q=ant&view=unfinished'],
+  for (const [gallery, filter] of [
+    ['/', 'q=snow'],
+    ['/?view=unfinished', 'q=ant&view=unfinished'],
   ]) {
-    const ordered = [...items].sort((a, b) => a.title.localeCompare(b.title, 'en'))
-    const first = '?scene=' + ordered[0].id + '&' + filter
-    const last = '?scene=' + ordered.at(-1).id + '&' + filter
+    await page.goto(gallery)
+    await expect(page.getByRole('searchbox')).toBeVisible()
+    const cards = page.locator('.gallery a')
+    const first = '?scene=' + (await cards.first().getAttribute('id')) + '&' + filter
+    const last = '?scene=' + (await cards.last().getAttribute('id')) + '&' + filter
     await page.goto('/view.html' + first)
     const previous = page.getByRole('link', { name: /Previous/ })
     await expect(previous).toHaveAttribute('href', last)
@@ -204,7 +218,7 @@ test('Jellyfish fullscreen works with the keyboard and button', async ({ page, b
   await expect(page.locator('#play')).toHaveText('Play')
 })
 
-test('Night shift rain moves on the pavement but stays behind the yellow post', async ({
+test('Gas station rain moves on the pavement but stays behind the yellow post', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 })

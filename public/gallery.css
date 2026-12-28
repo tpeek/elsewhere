@@ -59,6 +59,7 @@ a:where(:hover, :focus-visible) {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -178,10 +179,62 @@ input::placeholder {
   text-align: center;
 }
 
+section {
+  scroll-margin-top: 2rem;
+}
+
+section:not([hidden]) + section {
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.section-heading h2 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+}
+
+:where(.section-heading) a {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.section-heading p {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.section-heading span {
+  color: var(--accent);
+  font-size: 1.25rem;
+}
+
 .gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 2.25rem 1.5rem;
+}
+
+@media (width >= 68rem) {
+  #cameras .gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #cameras .card-title {
+    font-size: 1.25rem;
+  }
 }
 
 .gallery > * {
@@ -216,13 +269,10 @@ article a::before {
   margin-bottom: 0.9rem;
 }
 
-h2 {
+.card-title {
   font-size: 1.5rem;
   line-height: 1.2;
   letter-spacing: -0.04em;
-}
-
-.card-title {
   display: flex;
   justify-content: space-between;
   align-items: baseline;

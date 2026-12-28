@@ -7,6 +7,6 @@ const drafts =
     ? (await import('./unfinished/catalog.js')).scenes
     : []
 export const unfinished = Boolean(drafts.length && (!id || drafts.some((item) => item.id === id)))
-export const scenes = [...(unfinished ? drafts : finished)].sort((a, b) =>
-  a.title.localeCompare(b.title, 'en'),
+export const scenes = [...(unfinished ? drafts : finished)].sort(
+  (a, b) => (b.camera ?? false) - (a.camera ?? false) || a.title.localeCompare(b.title, 'en'),
 )

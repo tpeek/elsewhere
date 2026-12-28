@@ -16,7 +16,14 @@ test('published cards work without the gallery script', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', site)
   const links = page.locator('.gallery a')
-  await expect(links).toHaveText(scenes.map((scene) => scene.title).sort())
+  await expect(links).toHaveCount(scenes.length)
+  for (const group of ['cameras', 'ambient']) {
+    const titles = scenes
+      .filter((scene) => Boolean(scene.camera) === (group === 'cameras'))
+      .map((scene) => scene.title)
+      .sort()
+    await expect(page.locator('#' + group + ' .gallery a')).toHaveText(titles)
+  }
   for (const { id, title } of scenes) {
     const link = page.getByRole('link', { name: title, exact: true })
     await expect(link).toHaveAttribute('href', 'view.html?scene=' + id)
@@ -26,9 +33,11 @@ test('published cards work without the gallery script', async ({ page }) => {
 
 test('canonical scene URLs omit search filters', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const { id, description } of scenes) {
+  for (const { id, title, description } of scenes) {
     const path = 'view.html?scene=' + id
     await page.goto('/' + path + '&q=test&source=gallery')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+    await expect(page).toHaveTitle(title + ' · Elsewhere')
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', site + path)
     await expect(page.locator('meta[name=description]')).toHaveAttribute('content', description)
   }
