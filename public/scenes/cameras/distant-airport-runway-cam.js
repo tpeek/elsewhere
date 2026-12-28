@@ -12,7 +12,7 @@ function startCamera() {
           (h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619),
           2166136261,
         ) >>> 0
-      : crypto.getRandomValues(new Uint32Array(1))[0]
+      : Math.floor(Math.random() * 4294967296)
     const rnd = () => {
       _s = (_s + 0x6d2b79f5) | 0
       let t = Math.imul(_s ^ (_s >>> 15), 1 | _s)

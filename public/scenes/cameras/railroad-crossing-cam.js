@@ -4884,10 +4884,11 @@ void main(){ o=vec4(clamp(cr(vUV),0.,1.),1.); }`
       truckL = mkTruckLoco(),
       wheels = mkWheelset(),
       empty = gl.createVertexArray()
+    const meshes = new Map()
     const meshOf = (key) => {
       const c = CATALOG[key]
-      if (!c.mesh) c.mesh = c.f().build({ h: c.L / 2, y0: c.sy ?? 0.4, y1: c.H })
-      return c.mesh
+      if (!meshes.has(key)) meshes.set(key, c.f().build({ h: c.L / 2, y0: c.sy ?? 0.4, y1: c.H }))
+      return meshes.get(key)
     }
 
     /* fixed-size light buffers */
@@ -5039,12 +5040,13 @@ void main(){ o=vec4(clamp(cr(vUV),0.,1.),1.); }`
     skin.width = TW
     skin.height = TH
     const sg = skin.getContext('2d')
-    let only = qs.get('only') /* inspection aid: ?only=tankA,loco */
+    const only = (qs.get('only') || '')
+      .split(',')
+      .filter((key) => Object.hasOwn(CATALOG, key)) /* inspection aid: ?only=tankA,loco */
     function fresh() {
       const c = nextCar()
-      if (only) {
-        const l = only.split(',')
-        c.key = l[c.id % l.length]
+      if (only.length) {
+        c.key = only[c.id % only.length]
         c.def = CATALOG[c.key]
         const k = c.def.k,
           p = PAL[k === 'stack' ? (c.def.dom ? 'dom' : 'box2') : k]

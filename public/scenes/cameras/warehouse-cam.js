@@ -1814,7 +1814,7 @@ void main(){
     float wd=.045*uRes.x*.5/(uLens.x*max(z,1.))*(1.-.45*u); if(z<depth+.3){ vec3 Pq=uEye+V*z; float gl=.6+.8*texture(uNoise,vec2(u*.9,best*.05)).g; vec3 L=.34/PI*gl*(lampLight(Pq,-V,.4)+uGc[0]*.02)+vec3(ir*.12/(z*z)); c=mix(c,L,.62*clamp(wd+.5-best,0.,1.)); } }
   o0=vec4(max(c,0.),1.); }`
   const VS_DUST =
-    HEAD.replace('precision highp float;', 'precision highp float;') +
+    HEAD +
     `
 uniform mat3 uCam; uniform vec3 uEye; uniform vec2 uRes; uniform vec4 uLens; uniform sampler2D uNrm; uniform vec4 uLamp[3]; uniform vec3 uLampC[3]; uniform float uT,uIR,uDust; uniform vec4 uLed[4]; uniform vec3 uLedC[4]; out vec4 vC;
 float h(float n){ return fract(sin(n*127.1)*43758.5453); }
